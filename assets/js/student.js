@@ -8,7 +8,7 @@
     activeLearnSub: 'materials', // 'materials' | 'videos' | 'presentations' | 'books'
     activeAISub: 'tutor', // 'tutor' | 'practice' | 'flashcards'
     activeTopicId: 'top-dsa-6',
-    expandedUnits: { u1: false, u2: true, u3: false, u4: false, u5: false },
+    expandedUnits: {},
     courseChatHistories: {},
     pqState: {},
     pqFilters: { unit: 'All', type: 'All', difficulty: 'All' },
@@ -68,6 +68,7 @@
       const completedCount = allTopics.filter((x) => completedIds.includes(x.topic.id)).length;
       const totalCount = allTopics.length;
       const pct = Math.round((completedCount / Math.max(1, totalCount)) * 100);
+      const nextPendingEntry = allTopics.find((x) => !completedIds.includes(x.topic.id)) || null;
       return {
         allTopics,
         completedIds,
@@ -75,8 +76,57 @@
         pendingCount: Math.max(0, totalCount - completedCount),
         totalCount,
         pct,
+        nextPendingEntry,
         rec,
       };
+    },
+
+    getCurrentLearningUnit(course, m) {
+      if (m.nextPendingEntry) return m.nextPendingEntry.unitId;
+      const activeEntry = m.allTopics.find((x) => x.topic.id === this.activeTopicId);
+      if (activeEntry) return activeEntry.unitId;
+      return course.units[0]?.id || null;
+    },
+
+    getTopicStatusMap(course, m) {
+      const map = {};
+      const nextRecId = m.nextPendingEntry ? m.nextPendingEntry.topic.id : null;
+      course.units.forEach((u) => {
+        let earlierIncomplete = 0;
+        u.topics.forEach((tp) => {
+          if (m.completedIds.includes(tp.id)) {
+            map[tp.id] = 'completed';
+          } else {
+            if (earlierIncomplete >= 2) {
+              map[tp.id] = 'locked';
+            } else if (tp.id === nextRecId) {
+              map[tp.id] = 'recommended';
+            } else if (tp.id === this.activeTopicId) {
+              map[tp.id] = 'current';
+            } else {
+              map[tp.id] = 'pending';
+            }
+            earlierIncomplete += 1;
+          }
+        });
+      });
+      return map;
+    },
+
+    saveLearningPosition(course, topicId, formatTab) {
+      if (!course) return;
+      S.state.coursePositions = S.state.coursePositions || {};
+      S.state.coursePositions[course.subjectCode] = {
+        topicId,
+        formatTab: formatTab || this._topicFormat || 'notes',
+      };
+      const me = this.me();
+      const rec = S.state.studentProgress.find(
+        (p) => p.studentId === me.studentId && p.subjectCode === course.subjectCode
+      );
+      const tpEntry = course.units.flatMap((u) => u.topics).find((t) => t.id === topicId);
+      if (rec && tpEntry) rec.lastAccessedTopic = tpEntry.title;
+      S.save();
     },
 
     openCourse(code, category = 'overview', sub = null) {
@@ -86,13 +136,16 @@
       if (category === 'ai-practice' && sub) this.activeAISub = sub;
       const course = S.state.courses.find((c) => c.subjectCode === code);
       if (course) {
-        const flat = course.units.flatMap((u) => u.topics);
-        if (!flat.some((t) => t.id === this.activeTopicId)) {
-          this.activeTopicId = flat[0]?.id || null;
+        const m = this.courseMetrics(course);
+        const saved = S.state.coursePositions?.[code];
+        if (saved && m.allTopics.some((x) => x.topic.id === saved.topicId)) {
+          this.activeTopicId = saved.topicId;
+          this._topicFormat = saved.formatTab || 'notes';
+        } else {
+          this.activeTopicId = m.nextPendingEntry?.topic.id || m.allTopics[0]?.topic.id || null;
         }
-        if (course.units[0]) {
-          this.expandedUnits[course.units[0].id] = true;
-        }
+        const curUnitId = this.getCurrentLearningUnit(course, m);
+        this.expandedUnits = curUnitId ? { [curUnitId]: true } : {};
       }
       global.EduApp.navigate('course-learning');
     },
@@ -100,11 +153,22 @@
     openTopic(code, topicId) {
       this.activeCourseCode = code;
       this.activeTopicId = topicId;
+      const course = S.state.courses.find((c) => c.subjectCode === code);
+      if (course) {
+        const entryUnit = course.units.find((u) => u.topics.some((t) => t.id === topicId));
+        if (entryUnit) this.expandedUnits = { [entryUnit.id]: true };
+        this.saveLearningPosition(course, topicId, this._topicFormat);
+      }
       global.EduApp.navigate('topic-learning');
     },
 
     continueLastActive() {
-      this.openTopic('BCA202', this.activeTopicId || 'top-dsa-6');
+      const code = this.activeCourseCode || 'BCA202';
+      const course = S.state.courses.find((c) => c.subjectCode === code) || this.enrolledCourses()[0];
+      if (!course) return;
+      const m = this.courseMetrics(course);
+      const targetId = m.nextPendingEntry?.topic.id || S.state.coursePositions?.[course.subjectCode]?.topicId || m.allTopics[0]?.topic.id;
+      this.openTopic(course.subjectCode, targetId);
     },
 
     openProfileModal() {
@@ -156,6 +220,10 @@
         prog.completedTopicIds.push(topicId);
         S.toast('Topic Completed!', `${course.subjectCode}: ${topicTitle}`);
       }
+      prog.totalTopics = totalCount;
+      const mAfter = this.courseMetrics(course);
+      const nextUnitId = this.getCurrentLearningUnit(course, mAfter);
+      if (nextUnitId) this.expandedUnits = { [nextUnitId]: true };
       prog.lastAccessedTopic = topicTitle;
       S.save();
     },
@@ -468,7 +536,11 @@
       const m = this.courseMetrics(course);
 
       if (!this.activeTopicId || !m.allTopics.some((x) => x.topic.id === this.activeTopicId)) {
-        this.activeTopicId = m.allTopics[0]?.topic.id || null;
+        this.activeTopicId = m.nextPendingEntry?.topic.id || m.allTopics[0]?.topic.id || null;
+      }
+      if (!course.units.some((u) => this.expandedUnits[u.id])) {
+        const curUnitId = this.getCurrentLearningUnit(course, m);
+        this.expandedUnits = curUnitId ? { [curUnitId]: true } : {};
       }
       const activeEntry =
         m.allTopics.find((x) => x.topic.id === this.activeTopicId) || m.allTopics[0];
@@ -490,13 +562,13 @@
 
       container.innerHTML = `
         <!-- A. Course Header -->
-        <div class="saas-card p-4 mb-4">
+        <div class="saas-card p-3 p-md-4 mb-4">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <button class="btn btn-outline-secondary btn-sm" id="cwBackDash">
               <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
             </button>
             <button class="btn btn-primary btn-sm fw-semibold" id="cwContinueTopic">
-              <i class="bi bi-play-fill me-1"></i>Continue Learning
+              <i class="bi bi-play-fill me-1"></i>${m.nextPendingEntry ? 'Continue Learning' : 'Review Course'}
             </button>
           </div>
 
@@ -508,7 +580,7 @@
                 <span class="text-muted small">${course.units.length} Units · ${m.totalCount} Topics</span>
               </div>
               <h3 class="fw-bold mb-1">${S.esc(course.subjectName)}</h3>
-              <div class="small text-muted">Faculty: <strong>${S.esc(course.professorName)}</strong></div>
+              <div class="small text-muted">Faculty: <strong>${S.esc(course.professorName)}</strong>${m.nextPendingEntry ? ` · Next up: <strong class="text-primary">${S.esc(m.nextPendingEntry.topic.title)}</strong>` : ''}</div>
             </div>
             <div class="col-lg-4">
               <div class="bg-light rounded-3 p-3">
@@ -540,7 +612,10 @@
 
       document.getElementById('cwBackDash').onclick = () => global.EduApp.navigate('dashboard');
       document.getElementById('cwContinueTopic').onclick = () =>
-        this.openTopic(course.subjectCode, activeEntry?.topic.id || m.allTopics[0]?.topic.id);
+        this.openTopic(
+          course.subjectCode,
+          m.nextPendingEntry?.topic.id || activeEntry?.topic.id || m.allTopics[0]?.topic.id
+        );
 
       container.querySelectorAll('.segmented-btn').forEach((b) => {
         b.onclick = () => {
@@ -555,72 +630,133 @@
     },
 
     // =========================================================================
-    // 5. COURSE OVERVIEW (Two-column balanced layout + Expandable Unit Accordions)
+    // 5. COURSE OVERVIEW (Compact Intro + Dominant Course Curriculum)
     // =========================================================================
     renderOverview(course, subject, m) {
+      const statusMap = this.getTopicStatusMap(course, m);
+      const currentUnitId = this.getCurrentLearningUnit(course, m);
+      const hasBooks = S.state.referenceBooks.some((b) => b.subjectCode === course.subjectCode);
+      const nextEntry = m.nextPendingEntry;
+
       return `
-        <div class="row g-4">
-          <div class="col-lg-5">
-            <div class="saas-card p-4 h-100">
-              <h5 class="fw-bold mb-3">Course Introduction</h5>
-              <p class="small text-muted">${S.esc(course.description)}</p>
-              <h6 class="fw-bold small mt-3 mb-2">Syllabus Overview</h6>
-              <p class="small text-muted">${S.esc(subject?.syllabus || course.description)}</p>
+        <div class="row g-4 align-items-start">
+          <div class="col-lg-4">
+            <div class="saas-card p-3 p-md-4">
+              <h6 class="fw-bold mb-2">Course Introduction</h6>
+              <p class="small text-muted mb-3">${S.esc(course.description)}</p>
+              <div class="fw-bold small mb-1">Syllabus Overview</div>
+              <p class="small text-muted mb-3">${S.esc(subject?.syllabus || course.description)}</p>
               ${subject?.learningOutcomes ? `
-                <h6 class="fw-bold small mt-3 mb-2">Course Objectives & Learning Outcomes</h6>
+                <div class="fw-bold small mb-1">Learning Outcomes</div>
                 <ul class="small text-muted ps-3 mb-3">
                   ${subject.learningOutcomes.map((o) => `<li class="mb-1">${S.esc(o)}</li>`).join('')}
                 </ul>` : ''}
-              <div class="bg-light rounded-3 p-3 small">
+              <div class="bg-light rounded-3 p-2.5 small">
                 <div class="fw-bold mb-1"><i class="bi bi-megaphone text-primary me-1"></i>Course Announcements</div>
-                <div class="text-muted">Mid-term diagnostic assessment open until 05 Dec 2026. Review Unit 2 before attempting.</div>
+                <div class="text-muted" style="font-size:12px;">Mid-term diagnostic assessment open until 05 Dec 2026. Review Unit 2 before attempting.</div>
               </div>
             </div>
           </div>
 
-          <div class="col-lg-7">
-            <div class="saas-card p-4 h-100">
-              <div class="d-flex justify-content-between align-items-center mb-3">
+          <div class="col-lg-8">
+            <div class="saas-card p-3 p-md-4">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
                   <h5 class="fw-bold mb-0">Course Curriculum</h5>
-                  <small class="text-muted">Expand any unit and select a topic to start learning</small>
+                  <small class="text-muted">Click any unlocked topic row to open its dedicated learning workspace</small>
                 </div>
-                <span class="small text-muted">${course.units.length} Units</span>
+                <div class="d-flex flex-wrap align-items-center gap-2" style="font-size:11.5px;">
+                  <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-check-circle-fill me-1"></i>Completed</span>
+                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle"><i class="bi bi-stars me-1"></i>Next Recommended</span>
+                  <span class="badge bg-light text-secondary border"><i class="bi bi-circle me-1"></i>Pending</span>
+                  <span class="badge bg-light text-muted border"><i class="bi bi-lock-fill me-1"></i>Locked</span>
+                </div>
               </div>
+
+              ${nextEntry ? `
+                <div class="border border-primary-subtle bg-primary-subtle rounded-3 p-2.5 px-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                  <div class="small">
+                    <span class="badge bg-primary me-1">Recommended Next</span>
+                    <strong>${S.esc(nextEntry.unitTitle)}</strong> › <span class="fw-semibold">${S.esc(nextEntry.topic.title)}</span>
+                    <span class="text-muted ms-1">(${nextEntry.topic.duration} min)</span>
+                  </div>
+                  <button class="btn btn-primary btn-sm open-topic-btn" data-tid="${nextEntry.topic.id}">
+                    <i class="bi bi-play-fill me-1"></i>Start Topic
+                  </button>
+                </div>` : ''}
 
               <div class="vstack gap-2.5">
                 ${course.units.map((u) => {
                   const doneInUnit = u.topics.filter((t) => m.completedIds.includes(t.id)).length;
                   const uPct = Math.round((doneInUnit / Math.max(1, u.topics.length)) * 100);
                   const isOpen = !!this.expandedUnits[u.id];
+                  const isCurrentUnit = u.id === currentUnitId;
                   return `
-                    <div class="border rounded-4 overflow-hidden">
+                    <div class="border rounded-4 overflow-hidden ${isCurrentUnit ? 'border-primary-subtle' : ''}">
                       <button class="btn w-100 text-start p-3 d-flex justify-content-between align-items-center bg-light border-0 unit-acc-btn" data-uid="${u.id}">
-                        <div>
-                          <div class="fw-bold small">${S.esc(u.title)}</div>
+                        <div class="pe-2">
+                          <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span class="fw-bold small">${S.esc(u.title)}</span>
+                            ${isCurrentUnit && uPct < 100 ? '<span class="badge bg-primary-subtle text-primary" style="font-size:10px;">Current Unit</span>' : ''}
+                            ${uPct === 100 ? '<span class="badge bg-success-subtle text-success" style="font-size:10px;">Completed</span>' : ''}
+                          </div>
                           <div class="text-muted" style="font-size:12px;">${doneInUnit} of ${u.topics.length} topics completed (${uPct}%)</div>
                         </div>
-                        <div class="d-flex align-items-center gap-3">
-                          <div class="progress d-none d-sm-flex" style="width:90px;height:7px;">
+                        <div class="d-flex align-items-center gap-3 shrink-0">
+                          <div class="progress d-none d-sm-flex" style="width:96px;height:7px;">
                             <div class="progress-bar ${uPct === 100 ? 'bg-success' : 'bg-primary'}" style="width:${uPct}%;height:100%;"></div>
                           </div>
                           <i class="bi ${isOpen ? 'bi-chevron-up' : 'bi-chevron-down'}"></i>
                         </div>
                       </button>
                       ${isOpen ? `
-                        <div class="p-3 vstack gap-2 bg-white">
+                        <div class="p-2.5 p-md-3 vstack gap-2 bg-white">
                           ${u.topics.map((tp, tIdx) => {
-                            const done = m.completedIds.includes(tp.id);
+                            const st = statusMap[tp.id] || 'pending';
+                            const isDone = st === 'completed';
+                            const isRec = st === 'recommended';
+                            const isCur = st === 'current';
+                            const isLocked = st === 'locked';
+                            const rowCls = isDone ? 'topic-row-completed' : isRec ? 'topic-row-recommended' : isCur ? 'topic-row-current' : isLocked ? 'topic-row-locked' : '';
+                            const iconHtml = isDone
+                              ? '<i class="bi bi-check-circle-fill text-success fs-5"></i>'
+                              : isRec || isCur
+                              ? '<i class="bi bi-play-circle-fill text-primary fs-5"></i>'
+                              : isLocked
+                              ? '<i class="bi bi-lock-fill text-muted fs-5"></i>'
+                              : '<i class="bi bi-circle text-secondary fs-5"></i>';
+                            const badgeHtml = isDone
+                              ? '<span class="status-pill status-success">Completed</span>'
+                              : isRec
+                              ? '<span class="status-pill status-info">Next Recommended</span>'
+                              : isCur
+                              ? '<span class="status-pill status-indigo">Current</span>'
+                              : isLocked
+                              ? '<span class="status-pill status-neutral">Locked</span>'
+                              : '<span class="status-pill status-warning">Pending</span>';
                             return `
-                              <div class="topic-row">
-                                <div class="d-flex align-items-center gap-2.5">
-                                  <i class="bi ${done ? 'bi-check-circle-fill text-success' : 'bi-circle text-muted'} fs-5"></i>
-                                  <div>
-                                    <div class="fw-semibold small">${tIdx + 1}. ${S.esc(tp.title)}</div>
-                                    <div class="text-muted" style="font-size:12px;">${tp.duration} mins · ${done ? 'Completed' : 'Pending'}</div>
+                              <div class="topic-row ${rowCls}" role="button" tabindex="0" data-tid="${tp.id}" data-locked="${isLocked}" title="${isLocked ? 'Complete earlier topics in this unit to unlock' : `Open ${tp.title}`}">
+                                <div class="d-flex align-items-start gap-2.5 min-w-0 flex-grow-1">
+                                  <div class="pt-0.5 shrink-0">${iconHtml}</div>
+                                  <div class="min-w-0 flex-grow-1">
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                      <span class="fw-semibold small">${tIdx + 1}. ${S.esc(tp.title)}</span>
+                                      ${badgeHtml}
+                                    </div>
+                                    <div class="d-flex flex-wrap align-items-center gap-1.5 text-muted" style="font-size:11.5px;">
+                                      <span class="me-1"><i class="bi bi-clock me-1"></i>${tp.duration} min</span>
+                                      <span class="resource-chip"><i class="bi bi-file-text"></i>Notes</span>
+                                      <span class="resource-chip"><i class="bi bi-easel"></i>PPT/PDF</span>
+                                      ${tp.video ? '<span class="resource-chip"><i class="bi bi-play-circle"></i>Video</span>' : ''}
+                                      ${hasBooks ? '<span class="resource-chip"><i class="bi bi-journal-bookmark"></i>Books</span>' : ''}
+                                    </div>
                                   </div>
                                 </div>
-                                <button class="btn btn-outline-primary btn-sm open-topic-btn" data-tid="${tp.id}">Open Lesson</button>
+                                <div class="shrink-0">
+                                  ${isLocked
+                                    ? '<span class="btn btn-outline-secondary btn-sm disabled"><i class="bi bi-lock me-1"></i>Locked</span>'
+                                    : `<span class="btn ${isRec || isCur ? 'btn-primary' : isDone ? 'btn-outline-success' : 'btn-outline-primary'} btn-sm">${isDone ? 'Review' : isRec ? 'Resume' : 'Start'}</span>`}
+                                </div>
                               </div>`;
                           }).join('')}
                         </div>` : ''}
@@ -633,21 +769,126 @@
     },
 
     // =========================================================================
-    // 6. TOPIC LEARNING EXPERIENCE (Dedicated Lesson Reading Screen)
+    // 6. TOPIC LEARNING EXPERIENCE (Dedicated Lesson Learning Screen)
     // =========================================================================
     topicLearningScreen(container, rerender) {
       const course =
         S.state.courses.find((c) => c.subjectCode === this.activeCourseCode) ||
         this.enrolledCourses()[0];
       const m = this.courseMetrics(course);
+      const statusMap = this.getTopicStatusMap(course, m);
       const idx = Math.max(0, m.allTopics.findIndex((x) => x.topic.id === this.activeTopicId));
       const entry = m.allTopics[idx] || m.allTopics[0];
       const t = entry.topic;
       const done = m.completedIds.includes(t.id);
       const books = S.state.referenceBooks.filter((b) => b.subjectCode === course.subjectCode);
       const approved = S.state.contentItems.filter((c) => c.subjectCode === course.subjectCode && c.status === 'Published');
+      const curUnit = course.units.find((u) => u.id === entry.unitId);
+      const unitDone = curUnit ? curUnit.topics.filter((x) => m.completedIds.includes(x.id)).length : 0;
+      const unitTotal = curUnit ? curUnit.topics.length : 1;
+      const unitPct = Math.round((unitDone / Math.max(1, unitTotal)) * 100);
+      const prevEntry = idx > 0 ? m.allTopics[idx - 1] : null;
+      const nextEntry = idx < m.allTopics.length - 1 ? m.allTopics[idx + 1] : null;
+      const nextLocked = nextEntry && statusMap[nextEntry.topic.id] === 'locked';
 
       let formatTab = this._topicFormat || 'notes';
+      if (formatTab === 'ppt' || formatTab === 'pdf') formatTab = 'slides-pdf';
+
+      let tabBody = '';
+      if (formatTab === 'notes') {
+        tabBody = `
+          <div class="reading-prose">
+            <h5 class="fw-bold mb-2">Detailed Study Notes</h5>
+            <p>${S.esc(t.notes)}</p>
+            <h6 class="fw-bold mt-4 mb-2">Worked Example</h6>
+            <div class="bg-light border rounded-3 p-3 font-monospace small mb-4">${S.esc(t.examples[0] || 'Worked code trace')}</div>
+            <h6 class="fw-bold mb-2">Key Definitions</h6>
+            <div class="vstack gap-2 small">
+              ${t.definitions.map((d) => `<div class="border rounded-3 p-2.5"><strong>${S.esc(d.term)}:</strong> ${S.esc(d.definition)}</div>`).join('')}
+            </div>
+            ${approved.length ? `
+              <h6 class="fw-bold mt-4 mb-2">Published Faculty Course Handouts</h6>
+              <div class="vstack gap-2 small">${approved.map((a) => `<div class="border rounded-3 p-3"><strong>${S.esc(a.title)}</strong> (${S.esc(a.contentType)})<div class="text-muted mt-1">${S.esc(a.body)}</div></div>`).join('')}</div>` : ''}
+          </div>`;
+      } else if (formatTab === 'slides-pdf') {
+        tabBody = `
+          <div class="row g-4">
+            <div class="col-md-6">
+              <div class="bg-navy-hero rounded-4 p-4 h-100">
+                <div class="text-info small fw-semibold mb-1">PPT SLIDE DECK · ${S.esc(course.subjectCode)}</div>
+                <h5 class="fw-bold mb-3">${S.esc(t.title)}</h5>
+                <ul class="small mb-0 ps-3">${t.objectives.map((o) => `<li class="mb-1.5">${S.esc(o)}</li>`).join('')}<li>${S.esc(t.summary)}</li></ul>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="border rounded-4 p-4 bg-light small h-100 d-flex flex-column justify-content-between">
+                <div>
+                  <div class="fw-bold mb-2"><i class="bi bi-file-earmark-pdf text-danger me-1"></i>${S.esc(course.subjectCode)}_${S.esc(t.title.replace(/\s+/g, '_'))}.pdf</div>
+                  <p class="text-muted mb-2">${S.esc(t.notes)}</p>
+                  <div class="font-monospace bg-white border rounded-2 p-2 mb-2">${S.esc(t.examples[0] || 'Worked example summary')}</div>
+                </div>
+                <button class="btn btn-outline-primary btn-sm align-self-start" id="tlDownloadPdf"><i class="bi bi-download me-1"></i>Download Study Sheet (Demo)</button>
+              </div>
+            </div>
+          </div>`;
+      } else if (formatTab === 'video') {
+        tabBody = `
+          <div class="bg-dark text-white rounded-4 p-5 text-center">
+            <i class="bi bi-play-circle fs-1 text-info"></i>
+            <h5 class="fw-bold mt-3">${S.esc(t.video)}</h5>
+            <p class="small text-secondary mb-2">Simulated video lecture player for ${S.esc(course.subjectName)} · Duration: ${t.duration} mins</p>
+            <span class="badge bg-info text-dark">HD Lecture Stream (Demo)</span>
+          </div>`;
+      } else if (formatTab === 'refs') {
+        tabBody = `
+          <div class="vstack gap-2 small">
+            ${books.map((b) => `<div class="border rounded-3 p-3"><strong>${S.esc(b.title)}</strong> — ${S.esc(b.author)} (ISBN ${S.esc(b.isbn)})<div class="text-muted mt-1">${S.esc(b.chapter)}: ${S.esc(b.sampleExcerpt)}</div></div>`).join('') || '<p class="text-muted small mb-0">No reference books mapped to this course.</p>'}
+          </div>`;
+      } else if (formatTab === 'tutor') {
+        if (!this.courseChatHistories[course.subjectCode]) {
+          this.courseChatHistories[course.subjectCode] = [
+            { role: 'ai', text: `Demo AI Tutor ready for ${course.subjectCode} → ${t.title}. Ask a question or pick a quick prompt below.` },
+          ];
+        }
+        const chat = this.courseChatHistories[course.subjectCode];
+        tabBody = `
+          <div class="border rounded-4 p-3 bg-light">
+            <div class="d-flex flex-wrap gap-1.5 mb-2.5">
+              ${['Explain in simple terms', 'Give a worked example', 'Summarize key points', 'Ask me 3 quick MCQs'].map((p) => `<button class="btn btn-white bg-white border btn-sm tl-tutor-q" data-p="${p}" style="font-size:12px;"><i class="bi bi-stars text-primary me-1"></i>${p}</button>`).join('')}
+            </div>
+            <div class="chat-scroll bg-white border rounded-3 p-3 vstack gap-2 mb-2.5" style="height:240px;">
+              ${chat.map((msg) => `<div class="${msg.role === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai'}">${S.esc(msg.text)}</div>`).join('')}
+            </div>
+            <form id="tlTutorForm" class="input-group input-group-sm">
+              <input class="form-control" id="tlTutorInput" placeholder="Ask AI Tutor about ${S.esc(t.title)}...">
+              <button class="btn btn-navy" type="submit">Send</button>
+            </form>
+          </div>`;
+      } else {
+        const unitLabel = `Unit ${entry.unitNumber}`;
+        const topicQs = S.state.questionBank.filter((q) => q.subjectCode === course.subjectCode && (q.unit === unitLabel || !q.unit));
+        const qs = topicQs.length ? topicQs : S.state.questionBank.filter((q) => q.subjectCode === course.subjectCode);
+        if (!this.pqState[course.subjectCode]) this.pqState[course.subjectCode] = { sel: {}, submitted: {} };
+        const pqSt = this.pqState[course.subjectCode];
+        tabBody = `
+          <div class="vstack gap-3 small">
+            ${qs.slice(0, 4).map((q, qi) => {
+              const sub = pqSt.submitted[q.id];
+              const curSel = pqSt.sel[q.id];
+              return `
+                <div class="border rounded-3 p-3">
+                  <div class="d-flex justify-content-between mb-1"><span class="fw-bold text-primary">${S.esc(q.unit)} · ${S.esc(q.type)} · ${S.esc(q.difficulty)}</span><span class="text-muted">${q.marks}m</span></div>
+                  <div class="fw-bold mb-2">Q${qi + 1}. ${S.esc(q.question)}</div>
+                  ${q.type === 'MCQ' ? `
+                    <div class="vstack gap-1.5 mb-2">
+                      ${q.options.map((opt, oi) => `<button class="btn btn-sm text-start border tl-pq-opt ${sub !== undefined ? (oi === q.correctOptionIndex ? 'btn-success' : sub === oi ? 'btn-danger' : 'btn-light') : curSel === oi ? 'btn-primary' : 'btn-light'}" data-qid="${q.id}" data-oi="${oi}" ${sub !== undefined ? 'disabled' : ''}><strong>${String.fromCharCode(65 + oi)}.</strong> ${S.esc(opt)}</button>`).join('')}
+                    </div>
+                    ${sub !== undefined ? `<div class="alert alert-info py-2 mb-0">${S.esc(q.explanation)}</div>` : `<button class="btn btn-navy btn-sm tl-pq-sub" data-qid="${q.id}" ${curSel === undefined ? 'disabled' : ''}>Check Answer</button>`}
+                  ` : `<div class="alert alert-light border mb-0"><strong>Sample Rubric:</strong> ${S.esc(q.explanation)}</div>`}
+                </div>`;
+            }).join('') || '<p class="text-muted small mb-0">No practice questions mapped yet.</p>'}
+          </div>`;
+      }
 
       container.innerHTML = `
         <div class="reading-shell">
@@ -655,8 +896,10 @@
             <button class="btn btn-outline-secondary btn-sm" id="tlBackCourse">
               <i class="bi bi-arrow-left me-1"></i>Back to Course
             </button>
-            <div class="d-flex align-items-center gap-2">
-              <button class="btn btn-outline-primary btn-sm" id="tlAskTutor"><i class="bi bi-robot me-1"></i>Ask AI Tutor</button>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span class="badge bg-light text-dark border py-2 px-2.5">Unit Progress: <strong class="text-primary">${unitPct}% (${unitDone}/${unitTotal})</strong></span>
+              <span class="badge bg-light text-dark border py-2 px-2.5">Course Progress: <strong class="text-success">${m.pct}% (${m.completedCount}/${m.totalCount})</strong></span>
+              <button class="btn btn-outline-primary btn-sm" id="tlAskTutor"><i class="bi bi-robot me-1"></i>AI Tutor</button>
               <button class="btn ${done ? 'btn-outline-success' : 'btn-success'} btn-sm" id="tlMarkDone">
                 <i class="bi bi-check2-circle me-1"></i>${done ? 'Completed' : 'Mark as Completed'}
               </button>
@@ -664,87 +907,103 @@
           </div>
 
           <div class="saas-card p-4 p-md-5 mb-4">
-            <div class="small fw-semibold text-primary mb-1">${S.esc(entry.unitTitle)}</div>
-            <h2 class="fw-bold mb-2">${S.esc(t.title)}</h2>
-            <p class="text-muted small mb-4">${S.esc(t.summary)} · Estimated reading time: ${t.duration} mins</p>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+              <span class="small fw-semibold text-primary">${S.esc(entry.unitTitle)} · Topic ${idx + 1} of ${m.totalCount}</span>
+              ${done ? '<span class="status-pill status-success">Completed</span>' : '<span class="status-pill status-info">In Progress</span>'}
+            </div>
+            <h2 class="fw-bold mb-1">${S.esc(t.title)}</h2>
+            <p class="text-muted small mb-3">${S.esc(t.summary)} · <i class="bi bi-clock me-1"></i>${t.duration} mins</p>
+
+            <div class="bg-light border rounded-3 p-3 mb-4 small">
+              <div class="fw-bold mb-1"><i class="bi bi-bullseye text-primary me-1"></i>Learning Objectives</div>
+              <ul class="mb-0 ps-3">${t.objectives.map((o) => `<li>${S.esc(o)}</li>`).join('')}</ul>
+            </div>
 
             <div class="segmented-nav mb-4">
               ${[
                 ['notes', 'Study Notes', 'bi-file-text'],
-                ['ppt', 'PPT Preview', 'bi-easel'],
-                ['pdf', 'PDF Preview', 'bi-file-pdf'],
+                ['slides-pdf', 'PPT & PDF', 'bi-easel'],
                 ['video', 'Video Lesson', 'bi-play-circle'],
                 ['refs', 'Reference Books', 'bi-journal-bookmark'],
+                ['tutor', 'AI Tutor', 'bi-robot'],
+                ['practice', 'Practice Questions', 'bi-patch-question'],
               ].map(([id, lbl, ic]) => `
                 <button class="segmented-btn ${formatTab === id ? 'active' : ''} tl-fmt-btn" data-fmt="${id}">
                   <i class="bi ${ic}"></i>${lbl}
                 </button>`).join('')}
             </div>
 
-            ${formatTab === 'notes' ? `
-              <div class="reading-prose">
-                <div class="bg-light border rounded-3 p-3 mb-4 small">
-                  <div class="fw-bold mb-1">Learning Objectives</div>
-                  <ul class="mb-0 ps-3">${t.objectives.map((o) => `<li>${S.esc(o)}</li>`).join('')}</ul>
-                </div>
-                <h5 class="fw-bold mb-2">Detailed Study Notes</h5>
-                <p>${S.esc(t.notes)}</p>
-                <h6 class="fw-bold mt-4 mb-2">Worked Example</h6>
-                <div class="bg-light border rounded-3 p-3 font-monospace small mb-4">${S.esc(t.examples[0] || 'Worked code trace')}</div>
-                <h6 class="fw-bold mb-2">Key Definitions</h6>
-                <div class="vstack gap-2 small">
-                  ${t.definitions.map((d) => `<div class="border rounded-3 p-2.5"><strong>${S.esc(d.term)}:</strong> ${S.esc(d.definition)}</div>`).join('')}
-                </div>
-                ${approved.length ? `
-                  <h6 class="fw-bold mt-4 mb-2">Related Published Course Materials</h6>
-                  <div class="vstack gap-2 small">${approved.map((a) => `<div class="border rounded-3 p-3"><strong>${S.esc(a.title)}</strong> (${S.esc(a.contentType)})<div class="text-muted mt-1">${S.esc(a.body)}</div></div>`).join('')}</div>` : ''}
-              </div>
-            ` : formatTab === 'ppt' ? `
-              <div class="bg-navy-hero rounded-4 p-4 p-md-5">
-                <div class="text-info small fw-semibold mb-1">SLIDE DECK PREVIEW · ${S.esc(course.subjectCode)}</div>
-                <h4 class="fw-bold mb-3">${S.esc(t.title)}</h4>
-                <ul class="mb-0">${t.objectives.map((o) => `<li class="mb-1">${S.esc(o)}</li>`).join('')}<li>${S.esc(t.summary)}</li></ul>
-              </div>
-            ` : formatTab === 'pdf' ? `
-              <div class="border rounded-4 p-4 bg-light small">
-                <div class="fw-bold mb-2"><i class="bi bi-file-earmark-pdf text-danger me-1"></i>${S.esc(course.subjectCode)}_${S.esc(t.title.replace(/\s+/g, '_'))}.pdf (Preview Placeholder)</div>
-                <p class="mb-0">${S.esc(t.notes)}</p>
-              </div>
-            ` : formatTab === 'video' ? `
-              <div class="bg-dark text-white rounded-4 p-5 text-center">
-                <i class="bi bi-play-circle fs-1 text-info"></i>
-                <h5 class="fw-bold mt-3">${S.esc(t.video)}</h5>
-                <p class="small text-secondary mb-0">Simulated video lecture player for ${S.esc(course.subjectName)}</p>
-              </div>
-            ` : `
-              <div class="vstack gap-2 small">
-                ${books.map((b) => `<div class="border rounded-3 p-3"><strong>${S.esc(b.title)}</strong> — ${S.esc(b.author)} (ISBN ${S.esc(b.isbn)})<div class="text-muted mt-1">${S.esc(b.chapter)}: ${S.esc(b.sampleExcerpt)}</div></div>`).join('') || '<p class="text-muted small">No reference books mapped.</p>'}
-              </div>
-            `}
+            ${tabBody}
 
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top pt-4 mt-4">
-              <button class="btn btn-outline-secondary btn-sm" id="tlPrev" ${idx <= 0 ? 'disabled' : ''}>← Previous Topic</button>
-              <button class="btn btn-outline-secondary btn-sm" id="tlNext" ${idx >= m.allTopics.length - 1 ? 'disabled' : ''}>Next Topic →</button>
+              <button class="btn btn-outline-secondary btn-sm" id="tlPrev" ${!prevEntry ? 'disabled' : ''}>
+                ← ${prevEntry ? S.esc(prevEntry.topic.title) : 'Previous Topic'}
+              </button>
+              <button class="btn ${nextLocked ? 'btn-outline-secondary' : 'btn-primary'} btn-sm" id="tlNext" ${!nextEntry ? 'disabled' : ''}>
+                ${nextEntry ? (nextLocked ? `<i class="bi bi-lock me-1"></i>${S.esc(nextEntry.topic.title)}` : `${S.esc(nextEntry.topic.title)} →`) : 'End of Course'}
+              </button>
             </div>
           </div>
         </div>`;
 
       document.getElementById('tlBackCourse').onclick = () => this.openCourse(course.subjectCode, 'overview');
-      document.getElementById('tlAskTutor').onclick = () => this.openCourse(course.subjectCode, 'ai-practice', 'tutor');
+      document.getElementById('tlAskTutor').onclick = () => {
+        this._topicFormat = 'tutor';
+        this.saveLearningPosition(course, t.id, 'tutor');
+        this.topicLearningScreen(container, rerender);
+      };
       document.getElementById('tlMarkDone').onclick = () => {
         this.toggleTopicDone(course, t.id, t.title);
         this.topicLearningScreen(container, rerender);
       };
       document.getElementById('tlPrev').onclick = () => {
-        if (idx > 0) this.openTopic(course.subjectCode, m.allTopics[idx - 1].topic.id);
+        if (prevEntry) this.openTopic(course.subjectCode, prevEntry.topic.id);
       };
       document.getElementById('tlNext').onclick = () => {
-        if (idx < m.allTopics.length - 1) this.openTopic(course.subjectCode, m.allTopics[idx + 1].topic.id);
+        if (!nextEntry) return;
+        if (nextLocked) {
+          S.toast('Next Topic Locked', 'Complete earlier topics in this unit to unlock the next lesson.', 'warning');
+          return;
+        }
+        this.openTopic(course.subjectCode, nextEntry.topic.id);
       };
       container.querySelectorAll('.tl-fmt-btn').forEach((b) => (b.onclick = () => {
         this._topicFormat = b.dataset.fmt;
+        this.saveLearningPosition(course, t.id, b.dataset.fmt);
         this.topicLearningScreen(container, rerender);
       }));
+
+      const dlPdf = document.getElementById('tlDownloadPdf');
+      if (dlPdf) dlPdf.onclick = () => S.toast('PDF Preview Downloaded (Demo)', `${course.subjectCode}_${t.title}.pdf`, 'info');
+
+      const sendLessonTutor = (q) => {
+        if (!q.trim()) return;
+        const chat = this.courseChatHistories[course.subjectCode];
+        chat.push({ role: 'user', text: q });
+        const ql = q.toLowerCase();
+        let reply = `[Demo AI Tutor · ${t.title}]\n`;
+        if (ql.includes('simple')) reply += t.summary;
+        else if (ql.includes('example')) reply += `Worked Example: ${t.examples[0] || t.notes}`;
+        else if (ql.includes('mcq')) reply += `Quick Practice:\n1) What key invariant governs ${t.title}?\n2) Verify boundary cases when applying ${t.objectives[0] || t.title}.`;
+        else reply += `${t.notes}\nKey takeaway: ${t.objectives.join(' ')}`;
+        chat.push({ role: 'ai', text: reply });
+        this.topicLearningScreen(container, rerender);
+      };
+      container.querySelectorAll('.tl-tutor-q').forEach((b) => (b.onclick = () => sendLessonTutor(b.dataset.p)));
+      const tlForm = document.getElementById('tlTutorForm');
+      if (tlForm) tlForm.onsubmit = (e) => { e.preventDefault(); sendLessonTutor(document.getElementById('tlTutorInput').value); };
+
+      const pqSt = this.pqState[course.subjectCode];
+      if (pqSt) {
+        container.querySelectorAll('.tl-pq-opt').forEach((b) => (b.onclick = () => {
+          pqSt.sel[b.dataset.qid] = Number(b.dataset.oi);
+          this.topicLearningScreen(container, rerender);
+        }));
+        container.querySelectorAll('.tl-pq-sub').forEach((b) => (b.onclick = () => {
+          pqSt.submitted[b.dataset.qid] = pqSt.sel[b.dataset.qid];
+          this.topicLearningScreen(container, rerender);
+        }));
+      }
     },
 
     // =========================================================================
@@ -1074,12 +1333,33 @@
     bindWorkspaceEvents(container, course, m, activeEntry, redraw) {
       container.querySelectorAll('.unit-acc-btn').forEach((b) => {
         b.onclick = () => {
-          this.expandedUnits[b.dataset.uid] = !this.expandedUnits[b.dataset.uid];
+          const uid = b.dataset.uid;
+          const next = !this.expandedUnits[uid];
+          this.expandedUnits = next ? { [uid]: true } : {};
           redraw();
         };
       });
+      container.querySelectorAll('.topic-row[data-tid]').forEach((row) => {
+        const activateRow = () => {
+          if (row.dataset.locked === 'true') {
+            S.toast('Topic Locked', 'Complete earlier topics in this unit to unlock this lesson.', 'warning');
+            return;
+          }
+          this.openTopic(course.subjectCode, row.dataset.tid);
+        };
+        row.onclick = activateRow;
+        row.onkeydown = (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            activateRow();
+          }
+        };
+      });
       container.querySelectorAll('.open-topic-btn').forEach((b) => {
-        b.onclick = () => this.openTopic(course.subjectCode, b.dataset.tid);
+        b.onclick = (e) => {
+          e.stopPropagation();
+          this.openTopic(course.subjectCode, b.dataset.tid);
+        };
       });
       container.querySelectorAll('.learn-sub-btn').forEach((b) => {
         b.onclick = () => { this.activeLearnSub = b.dataset.sub; redraw(); };

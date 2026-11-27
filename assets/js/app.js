@@ -716,7 +716,86 @@
           return;
         }
 
-        const mod = u.role === 'admin' ? global.AdminModule : global.ProfessorModule;
+        if (u.role === 'professor') {
+          const unreadProf = S.state.notifications.filter((n) => (n.role === 'professor' || n.role === 'all') && !n.read).length;
+          const activeCode = global.ProfessorModule.activeCourseCode || '';
+          const activeCrs = S.state.courses.find((c) => c.subjectCode === activeCode);
+          const isMat = this.activePage === 'materials-upload';
+          const isAsmt = this.activePage === 'manage-assessments';
+          const isSyl = this.activePage === 'course-syllabus';
+          const subLabel = isMat ? 'Materials Upload' : isAsmt ? 'Manage Assessments' : isSyl ? 'Course Syllabus' : '';
+
+          root.innerHTML = `
+            <div class="min-vh-100 d-flex flex-column">
+              <header class="student-header py-2.5">
+                <div class="student-container px-3 px-lg-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                  <div class="d-flex align-items-center gap-3">
+                    <div class="d-flex align-items-center gap-2.5 cursor-pointer" id="profBrandHome" title="Return to Faculty Dashboard">
+                      <div class="kpi-icon bg-navy-hero" style="width:36px;height:36px;font-size:1rem;"><i class="bi bi-stars text-info"></i></div>
+                      <div class="lh-sm">
+                        <div class="fw-bold font-display d-flex align-items-center gap-2" style="font-size:0.95rem;">
+                          <span>EduNova AI</span>
+                          <span class="badge bg-primary-subtle text-primary" style="font-size:10px;">Faculty Portal</span>
+                        </div>
+                        <div class="text-muted" style="font-size:11px;">ABC University · ${S.esc(S.state.activeAcademicYear || 'AY 2026–2027')}</div>
+                      </div>
+                    </div>
+                    ${(isMat || isAsmt || isSyl) && activeCrs ? `
+                      <nav class="d-none d-md-flex align-items-center gap-2 small text-muted border-start ps-3" aria-label="breadcrumb">
+                        <button class="btn btn-link btn-sm p-0 text-decoration-none lh-1" id="profCrumbDash">Dashboard</button>
+                        <span class="text-muted">›</span>
+                        <span>${S.esc(activeCrs.subjectCode)} – ${S.esc(activeCrs.subjectName)}</span>
+                        <span class="text-muted">›</span>
+                        <strong class="text-primary lh-1">${S.esc(subLabel)}</strong>
+                      </nav>` : ''}
+                  </div>
+
+                  <div class="d-flex align-items-center gap-2">
+                    <button class="btn btn-outline-secondary btn-sm" id="themeBtn" title="Toggle Dark / Light Mode"><i class="bi ${S.state.darkMode ? 'bi-sun text-warning' : 'bi-moon'}"></i></button>
+                    <button class="btn btn-outline-secondary btn-sm" id="helpBtn" title="Help"><i class="bi bi-question-circle"></i></button>
+                    <button class="btn btn-outline-secondary btn-sm position-relative" id="notifBtn" title="Notifications">
+                      <i class="bi bi-bell"></i>
+                      ${unreadProf ? `<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:9px;">${unreadProf}</span>` : ''}
+                    </button>
+                    <button class="btn btn-light border btn-sm d-none d-sm-inline-flex align-items-center gap-2" id="profProfileBtn" title="Faculty Profile">
+                      <span class="rounded-circle bg-navy-hero d-inline-flex align-items-center justify-content-center fw-bold" style="width:24px;height:24px;font-size:10px;">${u.initials}</span>
+                      <span class="text-start lh-1">
+                        <span class="d-block fw-semibold" style="font-size:11.5px;">${S.esc(u.name)}</span>
+                        <span class="d-block text-muted" style="font-size:9.5px;">${u.staffOrStudentId}</span>
+                      </span>
+                    </button>
+                    <button class="btn btn-outline-danger btn-sm" id="topLogout"><i class="bi bi-box-arrow-right"></i> <span class="d-none d-md-inline">Logout</span></button>
+                  </div>
+                </div>
+              </header>
+
+              <main class="w-100 flex-grow-1 py-4">
+                <div class="student-container px-3 px-lg-4" id="pageContent"></div>
+              </main>
+
+              <footer class="border-top bg-white py-3 mt-auto mb-2">
+                <div class="student-container px-3 px-lg-4 student-footer-safe d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
+                  <span><strong>EduNova AI</strong> · ABC University Faculty Teaching Workspace</span>
+                  <span>Academic Year 2026–2027 · Frontend Demo</span>
+                </div>
+              </footer>
+              <div style="height: 36px;"></div>
+            </div>`;
+
+          document.getElementById('profBrandHome').onclick = () => this.navigate('dashboard');
+          const pcd = document.getElementById('profCrumbDash');
+          if (pcd) pcd.onclick = () => this.navigate('dashboard');
+          document.getElementById('topLogout').onclick = () => this.logout();
+          document.getElementById('themeBtn').onclick = () => this.toggleTheme();
+          document.getElementById('helpBtn').onclick = () => S.openModal('Faculty Portal Help', 'EduNova AI Teaching Workspace', '<p class="small mb-2"><strong>Direct Course Actions:</strong> Manage all allocated courses, syllabus units, material uploads, AI training, and assessments directly from your Faculty Dashboard.</p><p class="small mb-0">Changes made in <strong>Materials Upload</strong> and <strong>Manage Assessments</strong> sync immediately with enrolled Student portals in local demo state.</p>', '', 'modal-md');
+          document.getElementById('profProfileBtn').onclick = () => global.ProfessorModule.openProfileModal();
+          document.getElementById('notifBtn').onclick = () => global.ProfessorModule.openNotificationsModal(() => this.render());
+
+          global.ProfessorModule.render(this.activePage, document.getElementById('pageContent'), () => this.render());
+          return;
+        }
+
+        const mod = global.AdminModule;
         const categories = mod.navCategories();
         const activeCat = categories.find((cat) => cat.id === this.activePage || (cat.children || []).some((ch) => ch.id === this.activePage)) || categories[0];
         if (!this.expandedSidebarCat || !categories.some((c) => c.id === this.expandedSidebarCat)) {
