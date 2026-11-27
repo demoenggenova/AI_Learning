@@ -659,3 +659,53 @@ h1, h2, h3, h4, h5, .font-display {
 .cursor-pointer {
   cursor: pointer;
 }
+
+/* Consolidated Portal Horizontal Tabs */
+.portal-tabs-wrap {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 0.35rem;
+  margin-bottom: 1.25rem;
+  box-shadow: var(--card-shadow);
+}
+
+.portal-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.portal-tab-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.815rem;
+  font-weight: 600;
+  padding: 0.5rem 0.9rem;
+  border-radius: 10px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  transition: all 0.16s ease;
+  cursor: pointer;
+}
+
+.portal-tab-btn:hover {
+  background: rgba(37, 99, 235, 0.08);
+  color: var(--text-main);
+}
+
+.portal-tab-btn.active {
+  background: var(--navy-900);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 27, 56, 0.18);
+}
+
+[data-theme="dark"] .portal-tab-btn.active {
+  background: var(--accent-blue);
+  color: #ffffff;
+}
