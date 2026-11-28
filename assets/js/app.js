@@ -661,7 +661,6 @@
 
                 <div class="d-flex align-items-center gap-2">
                   <button class="btn btn-header-red" id="themeBtn" title="Toggle Dark / Light Mode"><i class="bi ${S.state.darkMode ? 'bi-sun-fill text-warning' : 'bi-moon-fill'}"></i></button>
-                  <button class="btn btn-header-red" id="helpBtn" title="Help"><i class="bi bi-question-circle-fill"></i></button>
                   <button class="btn btn-header-red position-relative" id="notifBtn" title="Notifications">
                     <i class="bi bi-bell-fill"></i>
                     ${unread ? `<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-dark text-white border border-white" style="font-size:9px;">${unread}</span>` : ''}
@@ -693,7 +692,6 @@
           document.getElementById('studBrandHome').onclick = () => this.navigate('dashboard');
           document.getElementById('topLogout').onclick = () => this.logout();
           document.getElementById('themeBtn').onclick = () => this.toggleTheme();
-          document.getElementById('helpBtn').onclick = () => S.openModal('Student Portal Help', 'EduNova AI Learning Workspace', '<p class="small mb-2"><strong>Single-Dashboard Navigation:</strong> Access your courses, AI recommendations, upcoming assessments, and pending assignments directly from the Dashboard.</p><p class="small mb-0">Click <strong>Continue Learning</strong> on any course to open the 5-tab Course Learning Workspace, or ask the bottom-right <strong>Support AI</strong> anytime.</p>', '', 'modal-md');
           document.getElementById('studProfileBtn').onclick = () => global.StudentModule.openProfileModal();
           const openStudentNotifsModal = () => {
             const list = S.state.notifications.filter((n) => n.role === 'student' || n.role === 'all');
@@ -772,7 +770,6 @@
 
                   <div class="d-flex align-items-center gap-2">
                     <button class="btn btn-header-red" id="themeBtn" title="Toggle Dark / Light Mode"><i class="bi ${S.state.darkMode ? 'bi-sun-fill text-warning' : 'bi-moon-fill'}"></i></button>
-                    <button class="btn btn-header-red" id="helpBtn" title="Help"><i class="bi bi-question-circle-fill"></i></button>
                     <button class="btn btn-header-red position-relative" id="notifBtn" title="Notifications">
                       <i class="bi bi-bell-fill"></i>
                       ${unreadProf ? `<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-dark text-white border border-white" style="font-size:9px;">${unreadProf}</span>` : ''}
@@ -806,7 +803,6 @@
           if (pcd) pcd.onclick = () => this.navigate('dashboard');
           document.getElementById('topLogout').onclick = () => this.logout();
           document.getElementById('themeBtn').onclick = () => this.toggleTheme();
-          document.getElementById('helpBtn').onclick = () => S.openModal('Faculty Portal Help', 'EduNova AI Teaching Workspace', '<p class="small mb-2"><strong>Direct Course Actions:</strong> Manage all allocated courses, syllabus units, material uploads, AI training, and assessments directly from your Faculty Dashboard.</p><p class="small mb-0">Changes made in <strong>Materials Upload</strong> and <strong>Manage Assessments</strong> sync immediately with enrolled Student portals in local demo state.</p>', '', 'modal-md');
           document.getElementById('profProfileBtn').onclick = () => global.ProfessorModule.openProfileModal();
           document.getElementById('notifBtn').onclick = () => global.ProfessorModule.openNotificationsModal(() => this.render());
 
@@ -894,7 +890,6 @@
               </div>
               <div class="d-flex align-items-center gap-2">
                 <button class="btn btn-outline-secondary btn-sm" id="themeBtn" title="Toggle Dark/Light"><i class="bi ${S.state.darkMode ? 'bi-sun text-warning' : 'bi-moon'}"></i></button>
-                <button class="btn btn-outline-secondary btn-sm" id="helpBtn" title="Help"><i class="bi bi-question-circle"></i></button>
                 <button class="btn btn-outline-secondary btn-sm" id="notifBtn" title="Notifications"><i class="bi bi-bell"></i></button>
                 <div class="d-none d-sm-flex align-items-center gap-2 ps-2 border-start cursor-pointer" id="topProfileChip" title="View User Profile">
                   <div class="rounded-circle bg-navy-hero d-flex align-items-center justify-content-center fw-bold" style="width:32px;height:32px;font-size:11px;">${u.initials}</div>
@@ -930,7 +925,6 @@
         document.getElementById('sbProfileBtn').onclick = () => this.navigate(u.role === 'professor' ? 'profile' : 'security-settings');
         document.getElementById('topLogout').onclick = () => this.logout();
         document.getElementById('themeBtn').onclick = () => this.toggleTheme();
-        document.getElementById('helpBtn').onclick = () => S.openModal('EduNova AI Help', `Role: ${u.role.toUpperCase()}`, '<p class="small mb-0">Navigate all portal workflows through the 4 organized sidebar categories and horizontal page tabs. All updates persist in browser localStorage.</p>', '', 'modal-md');
         document.getElementById('notifBtn').onclick = () => this.navigate('notifications');
         document.getElementById('topProfileChip').onclick = () => this.navigate(u.role === 'professor' ? 'profile' : 'security-settings');
 

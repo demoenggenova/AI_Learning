@@ -528,6 +528,7 @@
         { id: 'assistant', label: 'AI Assistant', icon: 'bi-chat-square-text' },
         { id: 'studio', label: 'AI Studio', icon: 'bi-stars' },
         { id: 'assessments', label: 'Completed Assessments', icon: 'bi-card-checklist' },
+        { id: 'old-papers', label: 'Old Question Papers', icon: 'bi-archive' },
       ];
 
       let tabContentHtml = '';
@@ -539,8 +540,10 @@
         tabContentHtml = this.renderAiAssistantTab(course, activeEntry);
       } else if (this.activeWorkspaceTab === 'studio') {
         tabContentHtml = this.renderAiStudioTab(course, m, activeEntry, materials);
-      } else {
+      } else if (this.activeWorkspaceTab === 'assessments') {
         tabContentHtml = this.renderCompletedAssessmentsTab(course, m);
+      } else {
+        tabContentHtml = this.renderOldQuestionPapersTab(course);
       }
 
       const sq = this.sidebarSearchQuery.trim().toLowerCase();
@@ -667,6 +670,95 @@
     // =========================================================================
     // TAB 1: MATERIALS VIEW (Reader + Materials Table + Personal Notes + AI Summary)
     // =========================================================================
+    parseUnitPageBounds(unitChapter, course, uIdx) {
+      const courseBook = (S.state.courseBooks || {})[course.subjectCode] || null;
+      const match = String(unitChapter?.pages || '').match(/(\d+)\s*[–-]\s*(\d+)/);
+      if (match) return { start: Number(match[1]), end: Number(match[2]) };
+      const total = courseBook?.totalPages || 320;
+      const per = Math.max(12, Math.floor(total / Math.max(1, course.units.length)));
+      const start = uIdx * per + 1;
+      const end = uIdx === course.units.length - 1 ? total : (uIdx + 1) * per;
+      return { start, end };
+    },
+
+    buildUnitBookPagesHtml(course, activeEntry, courseBook, materials) {
+      const unitNo = activeEntry.uIdx + 1;
+      const unitChapter = courseBook?.chapters?.find((c) => Number(c.unitNumber) === unitNo) || null;
+      const bounds = this.parseUnitPageBounds(unitChapter, course, activeEntry.uIdx);
+      const topics = activeEntry.unit.topics || [];
+      const totalSpan = Math.max(1, bounds.end - bounds.start + 1);
+
+      const pagesHtml = [];
+      for (let p = bounds.start; p <= bounds.end; p++) {
+        const rel = p - bounds.start;
+        const tIdx = topics.length
+          ? Math.min(topics.length - 1, Math.floor((rel * topics.length) / totalSpan))
+          : 0;
+        const ut = topics[tIdx] || { title: activeEntry.unitTitle, notes: course.description, objectives: [], examples: [], definitions: [], summary: course.description };
+        const topicStartPage = bounds.start + Math.floor((tIdx * totalSpan) / Math.max(1, topics.length));
+        const isSectionStart = p === topicStartPage;
+        const mode = rel % 4;
+        const topicMats = (materials || []).filter((mt) => (mt.title + ' ' + mt.body).toLowerCase().includes(ut.title.toLowerCase().slice(0, 12)));
+        const defItem = (ut.definitions || [])[rel % Math.max(1, (ut.definitions || []).length)] || null;
+        const objItem = (ut.objectives || [])[rel % Math.max(1, (ut.objectives || []).length)] || ut.summary;
+
+        let bodySlice = '';
+        if (mode === 0) {
+          bodySlice = `
+            <p class="mb-1.5 text-dark">${S.esc(ut.notes)}</p>
+            <div class="text-muted" style="font-size:11.5px;"><strong>Core Focus:</strong> ${S.esc(ut.summary)}</div>`;
+        } else if (mode === 1) {
+          bodySlice = `
+            <div class="mb-1.5"><strong>Syllabus Objective &amp; Conceptual Framework:</strong> ${S.esc(objItem)}</div>
+            ${defItem ? `<div class="bg-light rounded p-2 font-monospace text-dark" style="font-size:11.5px;"><strong>${S.esc(defItem.term)}:</strong> ${S.esc(defItem.definition)}</div>` : `<p class="mb-0 text-muted">${S.esc(ut.notes)}</p>`}`;
+        } else if (mode === 2) {
+          bodySlice = `
+            <div class="bg-light rounded p-2 mb-1.5"><strong>Worked Managerial Example:</strong> ${S.esc((ut.examples && ut.examples[0]) || ut.summary)}</div>
+            ${unitChapter?.keyFormulas ? `<div class="text-muted font-monospace" style="font-size:11px;"><strong>Model Formulation:</strong> ${S.esc(unitChapter.keyFormulas)}</div>` : ''}`;
+        } else {
+          bodySlice = `
+            <p class="mb-1.5 text-dark"><strong>Textbook Integration (${S.esc(courseBook?.bookTitle || course.subjectName)}):</strong> ${S.esc(unitChapter?.summary || ut.notes)}</p>
+            ${topicMats.length ? `<div class="text-primary" style="font-size:11px;"><i class="bi bi-paperclip me-1"></i>Linked Material: ${S.esc(topicMats[0].title)}</div>` : `<div class="text-muted" style="font-size:11px;">Review notes &amp; worked formulas for Page ${p} (${S.esc(ut.title)}).</div>`}`;
+        }
+
+        pagesHtml.push(`
+          <article class="slw-book-page-sheet small" id="unitBookPage_${p}">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-1.5 mb-2 border-bottom">
+              <div class="d-flex align-items-center gap-2 min-w-0">
+                <span class="badge bg-primary text-white">Page ${p}</span>
+                <span class="fw-bold text-dark text-truncate">${unitNo}.${tIdx + 1} ${S.esc(ut.title)}</span>
+              </div>
+              ${isSectionStart && ut.id ? `<button type="button" class="btn btn-secondary btn-sm py-0 px-2 fw-semibold slw-open-topic-page" data-tid="${ut.id}">Open Topic View</button>` : `<span class="text-muted font-monospace" style="font-size:11px;">pp. ${p} of ${bounds.end}</span>`}
+            </div>
+            ${bodySlice}
+          </article>`);
+      }
+
+      const quickAnchors = topics.map((ut, idx) => {
+        const pJump = bounds.start + Math.floor((idx * totalSpan) / Math.max(1, topics.length));
+        return `<button type="button" class="btn btn-light border btn-sm py-0.5 px-2 slw-page-jump-btn" data-page="${pJump}" style="font-size:11px;">p.${pJump} · ${unitNo}.${idx + 1}</button>`;
+      }).join('');
+
+      return `
+        <div class="text-center mb-3 pb-2 border-bottom">
+          <h5 class="fw-bold mb-1 text-uppercase" style="color:#1c2029;">${S.esc(courseBook?.bookTitle || course.subjectName + ' Textbook')} — ${S.esc(activeEntry.unitTitle)}</h5>
+          <div class="small fw-semibold text-primary">
+            Displaying All Pages ${bounds.start}–${bounds.end} (${totalSpan} Book Pages · ${S.esc(courseBook?.author || course.professorName)})
+          </div>
+        </div>
+        <div class="border rounded-3 p-2.5 bg-light small mb-3">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <span class="fw-semibold">Jump to Page (${bounds.start}–${bounds.end}):</span>
+            <div class="d-inline-flex align-items-center gap-1.5">
+              <input type="number" class="form-control form-control-sm" id="slwUnitPageJumpIn_${unitNo}" min="${bounds.start}" max="${bounds.end}" value="${bounds.start}" style="width:76px;">
+              <button type="button" class="btn btn-primary btn-sm py-0.5 px-2.5 fw-semibold slw-unit-jump-go" data-in="slwUnitPageJumpIn_${unitNo}">Go</button>
+            </div>
+          </div>
+          <div class="d-flex flex-wrap gap-1">${quickAnchors}</div>
+        </div>
+        ${pagesHtml.join('')}`;
+    },
+
     renderMaterialsViewTab(course, subject, m, activeEntry, materials) {
       const t = activeEntry.topic;
       const done = m.completedIds.includes(t.id);
@@ -678,6 +770,9 @@
       const pendingTopics = m.pendingCount;
       const weakList = m.rec?.weakTopics || [];
       const avgScore = m.rec ? m.rec.assessmentScore : 80;
+
+      const unitChapter = courseBook?.chapters?.find((c) => Number(c.unitNumber) === Number(activeEntry.uIdx + 1)) || null;
+      const unitBounds = this.parseUnitPageBounds(unitChapter, course, activeEntry.uIdx);
 
       let pageBody = '';
       if (this.studyScope === 'book') {
@@ -711,21 +806,7 @@
               ${ch.keyFormulas ? `<div class="bg-light rounded px-2 py-1 text-muted font-monospace" style="font-size:11px;"><strong>Key Model / Formula:</strong> ${S.esc(ch.keyFormulas)}</div>` : ''}
             </div>`).join('')}`;
       } else if (this.studyScope === 'unit') {
-        pageBody = `
-          <div class="text-center mb-3 pb-2 border-bottom">
-            <h5 class="fw-bold mb-1 text-uppercase" style="color:#1c2029;">${S.esc(activeEntry.unitTitle)}</h5>
-            <div class="small fw-semibold text-primary">Unit-Wise Consolidated Study Content (${activeEntry.unit.topics.length} Topics) · ${S.esc(course.subjectCode)}</div>
-          </div>
-          ${activeEntry.unit.topics.map((ut, idx) => `
-            <div class="slw-book-chapter-card small">
-              <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
-                <span class="fw-bold text-dark">${activeEntry.uIdx + 1}.${idx + 1} ${S.esc(ut.title)}</span>
-                <span class="badge bg-light text-dark border">${ut.duration || 25} min</span>
-              </div>
-              <p class="mb-1.5 text-muted">${S.esc(ut.notes)}</p>
-              <div class="bg-light rounded p-2 mb-1.5"><strong>Applied Example:</strong> ${S.esc((ut.examples && ut.examples[0]) || ut.summary)}</div>
-              ${(ut.definitions || []).length ? `<div class="text-muted" style="font-size:11.5px;"><strong>Formula / Concept:</strong> ${S.esc(ut.definitions[0].term)} — ${S.esc(ut.definitions[0].definition)}</div>` : ''}
-            </div>`).join('')}`;
+        pageBody = this.buildUnitBookPagesHtml(course, activeEntry, courseBook, materials);
       } else if (this.viewerPage === 1) {
         pageBody = `
           <div class="text-center mb-3 pb-2 border-bottom">
@@ -795,7 +876,7 @@
                     ? `<button type="button" class="btn btn-sm text-white p-0 px-1" id="slwPagePrev" title="Previous Page"><i class="bi bi-chevron-left"></i></button>
                        <span class="bg-dark border border-secondary-subtle px-2 py-0.5 rounded font-monospace">${this.viewerPage} / 3</span>
                        <button type="button" class="btn btn-sm text-white p-0 px-1" id="slwPageNext" title="Next Page"><i class="bi bi-chevron-right"></i></button>`
-                    : `<span class="bg-dark border border-secondary-subtle px-2 py-0.5 rounded font-monospace">${this.studyScope === 'book' ? `Overall Book · ${courseBook?.chapters?.length || course.units.length} Units` : `Unit ${activeEntry.uIdx + 1} · ${activeEntry.unit.topics.length} Topics`}</span>`}
+                    : `<span class="bg-dark border border-secondary-subtle px-2 py-0.5 rounded font-monospace">${this.studyScope === 'book' ? `Overall Book · ${courseBook?.chapters?.length || course.units.length} Units (${courseBook?.totalPages || 320} pp.)` : `Unit ${activeEntry.uIdx + 1} Book Pages · pp. ${unitBounds.start}–${unitBounds.end}`}</span>`}
                 </div>
                 <div class="d-flex align-items-center gap-2">
                   <div class="slw-zoom-pill">
@@ -803,8 +884,7 @@
                     <span class="font-monospace px-1" style="font-size:11.5px;">${this.viewerZoom}%</span>
                     <button type="button" class="btn btn-sm text-white p-0 border-0 lh-1" id="slwZoomIn" title="Zoom In"><i class="bi bi-plus"></i></button>
                   </div>
-                  <button type="button" class="btn btn-sm btn-outline-light py-0 px-2" id="slwSummarizeBtn"><i class="bi bi-stars text-warning me-1"></i>Summarize</button>
-                  <button type="button" class="btn btn-sm text-white p-0 px-1" id="slwFullscreenBtn" title="Expanded Reader"><i class="bi bi-arrows-fullscreen"></i></button>
+                  <button type="button" class="btn btn-sm text-white p-0 px-1" id="slwFullscreenBtn" title="Open Full Screen in Next Tab"><i class="bi bi-arrows-fullscreen"></i></button>
                 </div>
               </div>
               <div class="slw-viewer-canvas" style="${scaleStyle}">
@@ -844,6 +924,7 @@
                         <td>${S.badgeHtml(mat.status)}</td>
                         <td class="text-end text-nowrap">
                           <button type="button" class="btn btn-outline-primary btn-sm py-0 px-1.5 slw-mat-view" data-mid="${mat.id}" title="View Material"><i class="bi bi-eye"></i></button>
+                          <button type="button" class="btn btn-primary btn-sm py-0 px-1.5 slw-mat-expand" data-mid="${mat.id}" title="Expand Full Screen in Next Tab"><i class="bi bi-arrows-fullscreen"></i></button>
                           <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-1.5 slw-mat-dl" data-mid="${mat.id}" title="Download Material"><i class="bi bi-download"></i></button>
                         </td>
                       </tr>
@@ -1038,22 +1119,29 @@
         ];
       }
       const chat = this.courseChatHistories[course.subjectCode];
+      const meInitials = this.me()?.initials || 'ST';
       return `
-        <div class="border rounded-3 p-2.5 bg-light mb-3">
-          <div class="text-muted" style="font-size:11px;">Course · Active Topic</div>
-          <div class="fw-bold small">${S.esc(course.subjectName)} (${S.esc(course.subjectCode)}) — <span class="text-primary">${S.esc(t.title)}</span></div>
+        <div class="border rounded-3 p-2.5 bg-light mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div class="min-w-0">
+            <div class="text-muted" style="font-size:11px;">Course · Active Topic</div>
+            <div class="fw-bold small text-truncate">${S.esc(course.subjectName)} (${S.esc(course.subjectCode)}) — <span class="text-primary">${S.esc(t.title)}</span></div>
+          </div>
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size:11px;"><i class="bi bi-stars me-1"></i>Syllabus Grounded</span>
         </div>
 
-        <div class="border rounded-4 p-3 d-flex flex-column justify-content-between" style="min-height:430px;">
-          <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2.5">
-            <div>
-              <div class="fw-bold small">AI Course Assistant</div>
-              <div class="text-muted" style="font-size:11px;">${S.esc(course.subjectName)} · Syllabus Grounded</div>
+        <div class="ai-chat-shell">
+          <div class="ai-chat-header">
+            <div class="d-flex align-items-center gap-2.5">
+              <span class="ai-chat-avatar ai"><i class="bi bi-robot"></i></span>
+              <div>
+                <div class="fw-bold small lh-sm">AI Course Assistant</div>
+                <div class="text-muted" style="font-size:11px;">${S.esc(course.subjectCode)} · Interactive Doubt Solver</div>
+              </div>
             </div>
-            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" id="slwClearChat">Clear Chat</button>
+            <button type="button" class="btn btn-secondary btn-sm py-0.5 px-2.5 fw-semibold" id="slwClearChat"><i class="bi bi-arrow-counterclockwise me-1"></i>Clear Chat</button>
           </div>
 
-          <div class="d-flex flex-wrap gap-1.5 mb-2.5">
+          <div class="ai-chat-prompts">
             ${[
               'Explain this topic step by step',
               'Give a worked managerial example',
@@ -1062,29 +1150,34 @@
             ].map((p) => `<button type="button" class="btn btn-light border btn-sm slw-ai-prompt" data-p="${S.esc(p)}" style="font-size:11.5px;"><i class="bi bi-stars text-primary me-1"></i>${S.esc(p)}</button>`).join('')}
           </div>
 
-          <div class="chat-scroll flex-grow-1 vstack gap-2.5 p-2 mb-2.5" id="slwChatScroll" style="max-height:270px;overflow-y:auto;">
-            ${chat.map((msg, idx) => `
-              <div class="${msg.role === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai'}">
-                <div style="white-space:pre-line;">${S.esc(msg.text)}</div>
-                ${msg.role === 'ai' ? `
-                  <div class="d-flex justify-content-between align-items-center mt-2 pt-1 border-top border-light-subtle" style="font-size:10.5px;">
-                    <div class="d-flex gap-2">
-                      <button type="button" class="btn btn-link btn-sm p-0 text-muted slw-copy-msg" data-idx="${idx}" title="Copy Answer"><i class="bi bi-copy"></i></button>
-                      <button type="button" class="btn btn-link btn-sm p-0 text-muted slw-save-msg" data-idx="${idx}" title="Save to Personal Notes"><i class="bi bi-bookmark-plus"></i></button>
+          <div class="ai-chat-thread" id="slwChatScroll">
+            ${chat.map((msg, idx) => {
+              const isUser = msg.role === 'user';
+              return `
+                <div class="ai-chat-row ${isUser ? 'is-user' : 'is-ai'}">
+                  <span class="ai-chat-avatar ${isUser ? 'user' : 'ai'}">${isUser ? S.esc(meInitials) : '<i class="bi bi-stars"></i>'}</span>
+                  <div class="min-w-0">
+                    <div class="${isUser ? 'chat-bubble-user' : 'chat-bubble-ai'}" style="white-space:pre-line;">${S.esc(msg.text)}</div>
+                    <div class="ai-chat-meta">
+                      <span>${isUser ? 'You' : 'EduNova AI'} · ${S.esc(msg.time || 'Today')}</span>
+                      ${!isUser ? `
+                        <button type="button" class="btn btn-link btn-sm p-0 text-muted text-decoration-none slw-copy-msg" data-idx="${idx}" title="Copy Answer" style="font-size:11px;"><i class="bi bi-copy me-0.5"></i>Copy</button>
+                        <button type="button" class="btn btn-link btn-sm p-0 text-muted text-decoration-none slw-save-msg" data-idx="${idx}" title="Save to Personal Notes" style="font-size:11px;"><i class="bi bi-bookmark-plus me-0.5"></i>Save Note</button>` : ''}
                     </div>
-                    <span class="text-muted">${S.esc(msg.time || 'Today')}</span>
-                  </div>` : ''}
-              </div>
-            `).join('')}
+                  </div>
+                </div>`;
+            }).join('')}
           </div>
 
-          <form id="slwAiChatForm">
-            <div class="input-group">
-              <input type="text" class="form-control" id="slwAiChatInput" placeholder="Ask about ${S.esc(t.title)} or ${S.esc(course.subjectName)}...">
-              <button type="submit" class="btn btn-primary px-3" title="Send Question"><i class="bi bi-send-fill"></i></button>
-              <button type="button" class="btn btn-navy px-3 fw-semibold" id="slwAskFacultyBtn" title="Escalate Query to Faculty"><i class="bi bi-person-raised-hand me-1"></i>Ask Faculty</button>
+          <form id="slwAiChatForm" class="ai-chat-composer">
+            <div class="d-flex gap-2 align-items-center mb-2">
+              <input type="text" class="form-control form-control-sm rounded-3 py-2" id="slwAiChatInput" placeholder="Ask about ${S.esc(t.title)} or ${S.esc(course.subjectName)}...">
+              <button type="submit" class="btn btn-primary btn-sm px-3 py-2 fw-semibold text-nowrap" title="Send Question"><i class="bi bi-send-fill me-1"></i>Send</button>
             </div>
-            <div class="text-center text-muted mt-1.5" style="font-size:11px;">AI Assistant uses your MBA syllabus &amp; scanned textbook. Need faculty clarification? Click Ask Faculty (${S.esc(course.professorName)}).</div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-1">
+              <span class="text-muted" style="font-size:11px;">Grounded in your MBA syllabus &amp; scanned textbook.</span>
+              <button type="button" class="btn btn-navy btn-sm py-1 px-2.5 fw-semibold" id="slwAskFacultyBtn" style="font-size:11.5px;"><i class="bi bi-person-raised-hand me-1"></i>Escalate to ${S.esc(course.professorName)}</button>
+            </div>
           </form>
         </div>`;
     },
@@ -1417,6 +1510,73 @@
     },
 
     // =========================================================================
+    // TAB 6: OLD QUESTION PAPERS (Last 5 Years · JAN / JUN Semester Exams)
+    // =========================================================================
+    renderOldQuestionPapersTab(course) {
+      const selYear = this.oldPaperYear || 'All';
+      const selSem = this.oldPaperSem || 'All';
+      const allPapers = (S.state.oldQuestionPapers || [])
+        .filter((qp) => qp.subjectCode === course.subjectCode)
+        .sort((a, b) => Number(b.year) - Number(a.year));
+      const years = Array.from(new Set(allPapers.map((p) => p.year))).sort((a, b) => b - a).slice(0, 5);
+      const filtered = allPapers.filter((qp) => {
+        if (selYear !== 'All' && String(qp.year) !== String(selYear)) return false;
+        if (selSem !== 'All' && qp.semSession !== selSem) return false;
+        return true;
+      });
+
+      return `
+        <div class="border rounded-4 p-3 p-md-4 mb-3">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h6 class="fw-bold mb-0"><i class="bi bi-archive text-primary me-1.5"></i>Previous 5 Years University Question Papers</h6>
+              <small class="text-muted">${S.esc(course.subjectName)} (${S.esc(course.subjectCode)}) · JAN &amp; JUN Exam Sessions</small>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <select class="form-select form-select-sm w-auto" id="slwQpSemSel">
+                <option value="All" ${selSem === 'All' ? 'selected' : ''}>All Sessions (JAN / JUN)</option>
+                <option value="JAN" ${selSem === 'JAN' ? 'selected' : ''}>JAN Session</option>
+                <option value="JUN" ${selSem === 'JUN' ? 'selected' : ''}>JUN Session</option>
+              </select>
+              <select class="form-select form-select-sm w-auto" id="slwQpYearSel">
+                <option value="All" ${selYear === 'All' ? 'selected' : ''}>Last 5 Years</option>
+                ${years.map((y) => `<option value="${y}" ${String(selYear) === String(y) ? 'selected' : ''}>${y}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+              <thead class="table-light">
+                <tr>
+                  <th>Sem Session</th>
+                  <th>Year</th>
+                  <th>Question Paper Title</th>
+                  <th>File</th>
+                  <th>Max Marks</th>
+                  <th class="text-end">View Questions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map((qp) => `
+                  <tr>
+                    <td><span class="badge bg-primary text-white">${S.esc(qp.semSession)}</span></td>
+                    <td class="fw-bold">${qp.year}</td>
+                    <td class="fw-semibold">${S.esc(qp.title)}</td>
+                    <td class="font-monospace text-muted">${S.esc(qp.fileName)}</td>
+                    <td>${qp.totalMarks || 100}</td>
+                    <td class="text-end text-nowrap">
+                      <button type="button" class="btn btn-primary btn-sm py-0.5 px-2.5 fw-semibold slw-qp-view" data-qid="${qp.id}"><i class="bi bi-eye me-1"></i>View</button>
+                      <button type="button" class="btn btn-navy btn-sm py-0.5 px-2 fw-semibold ms-1 slw-qp-expand" data-qid="${qp.id}" title="Open Full Screen in Next Tab"><i class="bi bi-arrows-fullscreen"></i></button>
+                    </td>
+                  </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">No old question papers match your selected session/year.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    },
+
+    // =========================================================================
     // WORKSPACE INTERACTIVE EVENT HANDLERS
     // =========================================================================
     bindWorkspaceEvents(container, course, subject, m, activeEntry, materials, redraw) {
@@ -1503,6 +1663,13 @@
           redraw();
         }
       }));
+      container.querySelectorAll('.slw-open-topic-page').forEach((b) => (b.onclick = () => {
+        this.activeTopicId = b.dataset.tid;
+        this.studyScope = 'topic';
+        this.viewerPage = 1;
+        this.saveLearningPosition(course, this.activeTopicId);
+        redraw();
+      }));
       const markBtn = document.getElementById('slwMarkCompletedBtn');
       if (markBtn) markBtn.onclick = () => { this.toggleTopicDone(course, t.id, t.title); redraw(); };
 
@@ -1512,21 +1679,55 @@
       if (pNext) pNext.onclick = () => { this.viewerPage = Math.min(3, this.viewerPage + 1); redraw(); };
       const zOut = document.getElementById('slwZoomOut');
       if (zOut) zOut.onclick = () => { this.viewerZoom = Math.max(85, this.viewerZoom - 10); redraw(); };
+      const jumpToPage = (pNo) => {
+        const el = document.getElementById(`unitBookPage_${pNo}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+      container.querySelectorAll('.slw-page-jump-btn').forEach((b) => (b.onclick = () => jumpToPage(b.dataset.page)));
+      container.querySelectorAll('.slw-unit-jump-go').forEach((b) => (b.onclick = () => {
+        const jumpIn = document.getElementById(b.dataset.in);
+        if (jumpIn) jumpToPage(Math.max(Number(jumpIn.min), Math.min(Number(jumpIn.max), Number(jumpIn.value) || Number(jumpIn.min))));
+      }));
+
       const zIn = document.getElementById('slwZoomIn');
       if (zIn) zIn.onclick = () => { this.viewerZoom = Math.min(130, this.viewerZoom + 10); redraw(); };
 
-      const sumBtn = document.getElementById('slwSummarizeBtn');
-      if (sumBtn) {
-        sumBtn.onclick = () => S.openModal(`AI Summary — ${t.title}`, `${course.subjectCode} · ${activeEntry.unitTitle}`, `
-          <div class="small vstack gap-2">
-            <div class="alert alert-danger py-2 mb-0"><strong>Core Takeaway:</strong> ${S.esc(t.summary)}</div>
-            <div><strong>Detailed Synopsis:</strong> ${S.esc(t.notes)}</div>
-            <div><strong>Worked Application:</strong> ${S.esc((t.examples && t.examples[0]) || t.summary)}</div>
-          </div>`, '', 'modal-md');
-      }
       const fsBtn = document.getElementById('slwFullscreenBtn');
       if (fsBtn) {
-        fsBtn.onclick = () => S.openModal(`${course.subjectName} (${course.subjectCode}) — ${t.title}`, activeEntry.unitTitle, `<div class="small"><p>${S.esc(t.notes)}</p><strong>Worked Example:</strong><div class="p-3 bg-light rounded-3 mt-1">${S.esc((t.examples && t.examples[0]) || t.summary)}</div></div>`, '', 'modal-xl');
+        fsBtn.onclick = () => {
+          const courseBook = (S.state.courseBooks || {})[course.subjectCode] || null;
+          const books = (S.state.referenceBooks || []).filter((b) => b.subjectCode === course.subjectCode);
+          let title = `${course.subjectName} (${course.subjectCode})`;
+          let sub = `${activeEntry.unitTitle} · Faculty: ${course.professorName}`;
+          let fullHtml = '';
+          if (this.studyScope === 'book') {
+            title = courseBook?.bookTitle || `${course.subjectName} — Complete Textbook`;
+            sub = `${course.subjectCode} · Overall Scanned Textbook (${courseBook?.totalPages || 320} Pages)`;
+            fullHtml = `
+              <div class="alert alert-light border mb-4"><strong>Overall Book Synthesis:</strong> ${S.esc(courseBook?.overallOverview || course.description)}</div>
+              ${course.units.map((u, idx) => this.buildUnitBookPagesHtml(course, { uIdx: idx, unitTitle: u.title, unit: u }, courseBook, materials)).join('<hr class="my-4">')}`;
+          } else if (this.studyScope === 'unit') {
+            title = `${course.subjectCode} — ${activeEntry.unitTitle}`;
+            fullHtml = this.buildUnitBookPagesHtml(course, activeEntry, courseBook, materials);
+          } else {
+            title = `${course.subjectName} (${course.subjectCode}) — ${t.title}`;
+            fullHtml = `
+              <div class="mb-3 p-3 bg-light border rounded-3"><strong>Course Purpose:</strong> ${S.esc(course.description)}</div>
+              <h5 class="fw-bold text-danger mb-2">${S.esc(activeEntry.unitTitle)} · ${S.esc(t.title)}</h5>
+              <p class="mb-3">${S.esc(t.notes)}</p>
+              <h6 class="fw-bold">Learning Objectives</h6>
+              <ul class="mb-3">${(t.objectives || []).map((o) => `<li>${S.esc(o)}</li>`).join('')}</ul>
+              <h6 class="fw-bold">Worked Managerial Application</h6>
+              <div class="p-3 bg-light border rounded-3 mb-3">${S.esc((t.examples && t.examples[0]) || t.summary)}</div>
+              <h6 class="fw-bold">Key Concepts &amp; Definitions</h6>
+              <table class="table table-bordered table-sm mb-3">
+                <thead class="table-light"><tr><th style="width:30%;">Concept</th><th>Definition &amp; Formula</th></tr></thead>
+                <tbody>${(t.definitions || []).map((d) => `<tr><td class="fw-semibold">${S.esc(d.term)}</td><td>${S.esc(d.definition)}</td></tr>`).join('')}</tbody>
+              </table>
+              ${books.map((b) => `<div class="p-2.5 bg-light border rounded-3 mb-2 small"><strong>${S.esc(b.title)}</strong> (${S.esc(b.author)}): ${S.esc(b.chapter)} — ${S.esc(b.sampleExcerpt)}</div>`).join('')}`;
+          }
+          S.openFullscreenTab(title, sub, fullHtml);
+        };
       }
 
       container.querySelectorAll('.open-video-studio-btn, .slw-go-studio-quiz').forEach((b) => (b.onclick = () => {
@@ -1537,7 +1738,14 @@
 
       container.querySelectorAll('.slw-mat-view').forEach((b) => (b.onclick = () => {
         const mat = materials.find((x) => x.id === b.dataset.mid);
-        if (mat) S.openModal(mat.title, `${course.subjectCode} · ${mat.type}`, `<div class="small"><p class="mb-2">${S.esc(mat.body)}</p><div class="text-muted">File: <code>${S.esc(mat.fileName)}</code> (${S.esc(mat.size)})</div></div>`, '', 'modal-md');
+        if (!mat) return;
+        S.openModal(mat.title, `${course.subjectCode} · ${mat.type}`, `<div class="small"><p class="mb-2">${S.esc(mat.body)}</p><div class="text-muted">File: <code>${S.esc(mat.fileName)}</code> (${S.esc(mat.size)})</div></div>`, `<button type="button" class="btn btn-primary btn-sm fw-semibold" id="slwMatOpenTabBtn"><i class="bi bi-arrows-fullscreen me-1"></i>Open Full Screen in Next Tab</button>`, 'modal-md');
+        const ot = document.getElementById('slwMatOpenTabBtn');
+        if (ot) ot.onclick = () => S.openFullscreenTab(mat.title, `${course.subjectCode} · ${mat.type} (${mat.fileName})`, `<p>${S.esc(mat.body)}</p><hr><div class="text-muted small">File: ${S.esc(mat.fileName)} · Size: ${S.esc(mat.size)} · Estimated Hours: ${S.esc(mat.hours)}</div>`);
+      }));
+      container.querySelectorAll('.slw-mat-expand').forEach((b) => (b.onclick = () => {
+        const mat = materials.find((x) => x.id === b.dataset.mid);
+        if (mat) S.openFullscreenTab(mat.title, `${course.subjectCode} · ${mat.type} (${mat.fileName})`, `<p>${S.esc(mat.body)}</p><hr><div class="text-muted small">File: ${S.esc(mat.fileName)} · Size: ${S.esc(mat.size)} · Estimated Hours: ${S.esc(mat.hours)}</div>`);
       }));
       container.querySelectorAll('.slw-mat-dl').forEach((b) => (b.onclick = () => {
         const mat = materials.find((x) => x.id === b.dataset.mid);
@@ -1801,6 +2009,23 @@
           S.toast('Assignment Submitted!', a.submittedFile);
           redraw();
         };
+      }));
+
+      // Tab 6: Old Question Papers
+      const qpSemSel = document.getElementById('slwQpSemSel');
+      const qpYearSel = document.getElementById('slwQpYearSel');
+      if (qpSemSel) qpSemSel.onchange = (e) => { this.oldPaperSem = e.target.value; redraw(); };
+      if (qpYearSel) qpYearSel.onchange = (e) => { this.oldPaperYear = e.target.value; redraw(); };
+      container.querySelectorAll('.slw-qp-view').forEach((b) => (b.onclick = () => {
+        const qp = (S.state.oldQuestionPapers || []).find((x) => x.id === b.dataset.qid);
+        if (!qp) return;
+        S.openModal(qp.title, `${course.subjectCode} · ${qp.semSession} ${qp.year} · Max Marks: ${qp.totalMarks || 100}`, `<pre class="small mb-0" style="white-space:pre-wrap;">${S.esc(qp.questionsText)}</pre>`, `<button type="button" class="btn btn-navy btn-sm fw-semibold" id="slwQpExpModal"><i class="bi bi-arrows-fullscreen me-1"></i>Open Full Screen in Next Tab</button>`, 'modal-lg');
+        const btn = document.getElementById('slwQpExpModal');
+        if (btn) btn.onclick = () => S.openFullscreenTab(qp.title, `${course.subjectCode} · ${qp.semSession} ${qp.year}`, `<pre style="white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.6;">${S.esc(qp.questionsText)}</pre>`);
+      }));
+      container.querySelectorAll('.slw-qp-expand').forEach((b) => (b.onclick = () => {
+        const qp = (S.state.oldQuestionPapers || []).find((x) => x.id === b.dataset.qid);
+        if (qp) S.openFullscreenTab(qp.title, `${course.subjectCode} · ${qp.semSession} ${qp.year} · Max Marks: ${qp.totalMarks || 100}`, `<pre style="white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.6;">${S.esc(qp.questionsText)}</pre>`);
       }));
     },
   };

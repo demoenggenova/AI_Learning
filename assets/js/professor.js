@@ -42,6 +42,7 @@
       MB25C07: ['All Enrolled', 'MBA Batch 2025 - Sec A', 'MBA Batch 2025 - Sec B'],
     },
     resolvedRequests: {},
+    facChatHistories: {},
 
     navCategories() {
       return [];
@@ -969,62 +970,6 @@
           </div>
         </div>
 
-        <!-- Over All Course Metrics Breakdown (Topics Available vs Topics Uploaded) -->
-        <div class="saas-card p-3 p-md-4 mb-4">
-          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <div>
-              <h6 class="fw-bold mb-0">Over All Course Metrics Breakdown</h6>
-              <small class="text-muted">Topics Available vs Topics Uploaded per course · Click any course to drill down</small>
-            </div>
-            <select class="form-select form-select-sm w-auto" id="stackSortSel" style="font-size:11.5px;">
-              <option value="all" ${this.stackSortMode === 'all' ? 'selected' : ''}>All Courses</option>
-              <option value="attention" ${this.stackSortMode === 'attention' ? 'selected' : ''}>Lowest Upload Coverage First</option>
-            </select>
-          </div>
-          ${(() => {
-            const maxT = Math.max(1, ...sortedStackCards.map((x) => x.stats.topics.length));
-            return `
-              <div class="row g-3 small">
-                ${sortedStackCards.map(({ course, stats }) => {
-                  const availW = Math.max(6, Math.round((stats.topics.length / maxT) * 100));
-                  const upW = stats.coveredCount > 0 ? Math.max(5, Math.round((stats.coveredCount / maxT) * 100)) : 0;
-                  return `
-                    <div class="col-lg-6">
-                      <div class="border rounded-3 p-2.5 chart-drill-item hover-bg drill-stack-crs h-100" data-code="${course.subjectCode}">
-                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
-                          <span class="fw-semibold">${S.esc(course.subjectCode)} · ${S.esc(course.subjectName)}</span>
-                          <div class="d-flex flex-wrap gap-1">
-                            <span class="badge bg-dark text-white">Available: ${stats.topics.length}</span>
-                            <span class="badge bg-primary text-white">Uploaded: ${stats.coveredCount} (${stats.materialPct}%)</span>
-                          </div>
-                        </div>
-                        <div class="vstack gap-1.5">
-                          <div class="d-flex align-items-center gap-2">
-                            <span class="text-muted" style="width:98px;font-size:11px;">Topics Available</span>
-                            <div class="progress flex-grow-1" style="height:8px;">
-                              <div class="progress-bar bg-dark" style="width:${availW}%" title="${stats.topics.length} Topics Available"></div>
-                            </div>
-                            <strong style="width:24px;text-align:right;font-size:11px;">${stats.topics.length}</strong>
-                          </div>
-                          <div class="d-flex align-items-center gap-2">
-                            <span class="text-muted" style="width:98px;font-size:11px;">Topics Uploaded</span>
-                            <div class="progress flex-grow-1" style="height:8px;">
-                              <div class="progress-bar bg-primary" style="width:${upW}%" title="${stats.coveredCount} Topics Uploaded"></div>
-                            </div>
-                            <strong class="text-primary" style="width:24px;text-align:right;font-size:11px;">${stats.coveredCount}</strong>
-                          </div>
-                        </div>
-                      </div>
-                    </div>`;
-                }).join('')}
-              </div>`;
-          })()}
-          <div class="d-flex flex-wrap gap-3 small text-muted mt-3 pt-2 border-top">
-            <span><span class="badge bg-dark">&nbsp;</span> Topics Available</span>
-            <span><span class="badge bg-primary">&nbsp;</span> Topics Uploaded</span>
-          </div>
-        </div>
-
         <!-- Student Performance Table -->
         <div class="saas-card p-3 p-md-4 mb-4">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -1168,7 +1113,6 @@
 
       // Interactive Chart Filter Bindings
       container.querySelectorAll('.ac-mode-btn').forEach((b) => (b.onclick = () => { this.asmtChartMode = b.dataset.m; rerender(); }));
-      document.getElementById('stackSortSel').onchange = (e) => { this.stackSortMode = e.target.value; rerender(); };
 
       // Assessment Completion Bar Click -> Show Student Register No, Assessment Name & Marks
       container.querySelectorAll('.drill-asmt-bar').forEach((el) => (el.onclick = () => {
@@ -1253,29 +1197,6 @@
       document.getElementById('actScopeSel').onchange = (e) => { this.activationScope = e.target.value; rerender(); };
       document.getElementById('actDateIn').onchange = (e) => { this.activationDate = e.target.value; rerender(); };
       document.getElementById('actDateFilterBtn').onclick = () => { S.toast('Engagement Filter Applied', `Showing activity for ${this.activationDate}`, 'info'); rerender(); };
-
-      container.querySelectorAll('.drill-stack-crs').forEach((el) => (el.onclick = () => {
-        const code = el.dataset.code;
-        const crs = courses.find((c) => c.subjectCode === code);
-        const st = this.courseStats(crs);
-        S.openModal(
-          `Course Metrics Drilldown — ${code}: ${crs.subjectName}`,
-          `${crs.programmeCode} · Semester ${crs.semester}`,
-          `<div class="row g-3 small text-center mb-3">
-            <div class="col-4"><div class="border rounded-3 p-3"><div class="fs-4 fw-bold text-dark">${st.topics.length}</div><span class="text-muted">Topics Available</span></div></div>
-            <div class="col-4"><div class="border rounded-3 p-3"><div class="fs-4 fw-bold text-primary">${st.coveredCount}</div><span class="text-muted">Topics Uploaded</span></div></div>
-            <div class="col-4"><div class="border rounded-3 p-3"><div class="fs-4 fw-bold text-warning">${Math.max(0, st.topics.length - st.coveredCount)}</div><span class="text-muted">Pending Topics</span></div></div>
-          </div>
-          <div class="small text-muted">${st.mats.length} uploaded resource file(s) · ${st.materialPct}% topic upload coverage</div>`,
-          `<button class="btn btn-navy btn-sm fw-semibold" id="drSyl">Course Syllabus</button>
-           <button class="btn btn-primary btn-sm fw-semibold" id="drMat">Materials Upload</button>
-           <button class="btn btn-secondary btn-sm fw-semibold" id="drAsmt">Manage Assessments</button>`,
-          'modal-md'
-        );
-        document.getElementById('drSyl').onclick = () => { S.closeModal(); this.openSyllabusModal(code); };
-        document.getElementById('drMat').onclick = () => { S.closeModal(); this.openMaterialsUpload(code); };
-        document.getElementById('drAsmt').onclick = () => { S.closeModal(); this.openManageAssessments(code); };
-      }));
 
       // Recent Activities Bindings
       container.querySelectorAll('.act-flt-btn').forEach((b) => (b.onclick = () => { this.activityTypeFilter = b.dataset.cat; rerender(); }));
@@ -1457,7 +1378,10 @@
                   </tr>
                 </thead>
                 <tbody>
-                  ${shownMats.map((m) => `
+                  ${shownMats.map((m, mIdx) => {
+                    const dupPct = typeof m.duplicatePct === 'number' ? m.duplicatePct : ((String(m.title || '').length + mIdx * 3) % 11) + 2;
+                    const relPct = typeof m.relevantPct === 'number' ? m.relevantPct : Math.max(82, 99 - dupPct);
+                    return `
                     <tr>
                       <td class="fw-semibold">${S.esc(m.title)}</td>
                       <td><div>${S.esc(m.contentType)}</div><small class="text-muted">${S.esc(m.topic)}</small></td>
@@ -1465,15 +1389,23 @@
                       <td>${S.esc(m.hours || '0.5')}h</td>
                       <td class="text-muted">${S.esc(m.generatedDate)}</td>
                       <td><span class="badge ${m.aiTrained !== false ? 'bg-success-subtle text-success' : 'bg-light text-muted border'}">${m.aiTrained !== false ? 'AI Trained' : 'Manual'}</span></td>
-                      <td>${S.badgeHtml(m.status)}</td>
+                      <td>
+                        <div class="d-flex flex-wrap align-items-center gap-1">
+                          <span class="badge ${dupPct > 15 ? 'bg-danger-subtle text-danger' : 'bg-warning-subtle text-warning'} border" title="AI Plagiarism / Overlap Check">Dup: ${dupPct}%</span>
+                          <span class="badge bg-success-subtle text-success border" title="AI Syllabus Relevance Score">Rel: ${relPct}%</span>
+                        </div>
+                        <div class="mt-1">${S.badgeHtml(m.status)}</div>
+                      </td>
                       <td class="text-center text-nowrap">
                         <div class="d-inline-flex gap-1">
                           <button class="btn btn-primary btn-sm py-0.5 px-2 fw-semibold mat-prev" data-id="${m.id}">View</button>
+                          <button class="btn btn-navy btn-sm py-0.5 px-2 fw-semibold mat-expand" data-id="${m.id}" title="Open Full Screen in Next Tab"><i class="bi bi-arrows-fullscreen"></i></button>
                           ${m.status !== 'Published' ? `<button class="btn btn-success btn-sm py-0.5 px-2 fw-semibold mat-pub" data-id="${m.id}">Publish</button>` : ''}
                           <button class="btn btn-danger btn-sm py-0.5 px-2 fw-semibold mat-del" data-id="${m.id}">Delete</button>
                         </div>
                       </td>
-                    </tr>`).join('') || '<tr><td colspan="8" class="text-center text-muted py-4">No materials found for this filter. Upload a resource above!</td></tr>'}
+                    </tr>`;
+                  }).join('') || '<tr><td colspan="8" class="text-center text-muted py-4">No materials found for this filter. Upload a resource above!</td></tr>'}
                 </tbody>
               </table>
             </div>
@@ -1524,69 +1456,200 @@
               </div>
             </div></div>
           </div>`;
-      } else {
+      } else if (this.activeMaterialTab === 'ai-assistant') {
+        if (!this.facChatHistories[course.subjectCode]) {
+          this.facChatHistories[course.subjectCode] = [
+            {
+              role: 'ai',
+              time: 'Ready',
+              publishable: false,
+              title: 'Course Copilot Ready',
+              text: `Faculty AI Copilot ready for ${course.subjectCode} (${course.subjectName}).\nSelected Topic: ${activeTopic?.title || course.subjectName}\n• Ask for lecture outlines, worked numerical problems, Bloom-tagged MCQs, or scanned book summaries — then publish directly to Current Lesson Materials.`,
+            },
+          ];
+        }
+        const facChat = this.facChatHistories[course.subjectCode];
+        const facInitials = S.state.currentUser?.initials || 'GK';
         tabContent = `
-          <div class="vstack gap-4 small">
-            <!-- Course-Wise Student Query Resolution & Faculty AI Query Box -->
-            <div class="saas-card p-4">
-              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <div>
-                  <h6 class="fw-bold mb-0"><i class="bi bi-chat-dots text-primary me-1"></i>Course-Wise AI Assistant &amp; Query Resolution (${S.esc(course.subjectCode)})</h6>
-                  <small class="text-muted">Address student academic doubts with AI-assisted drafts or ask syllabus questions directly</small>
-                </div>
-                <span class="badge bg-primary text-white">${courseQueries.filter((q) => q.status === 'Pending').length} Pending Query(ies)</span>
-              </div>
-
-              <form id="facAiAskForm" class="border rounded-3 p-3 bg-light mb-3">
-                <label class="form-label fw-semibold mb-1"><i class="bi bi-stars text-primary me-1"></i>Ask ${S.esc(course.subjectCode)} AI Faculty Copilot</label>
-                <div class="input-group input-group-sm">
-                  <input class="form-control" id="facAiAskIn" placeholder="Ask about syllabus formulas, pedagogy examples, or scanned book references for ${S.esc(course.subjectCode)}...">
-                  <button class="btn btn-primary fw-semibold" type="submit"><i class="bi bi-send-fill me-1"></i>Ask AI</button>
-                </div>
-                <div id="facAiAskAns" class="mt-2 d-none border rounded-3 p-2.5 bg-white"></div>
-              </form>
-
-              <div class="vstack gap-2.5">
-                ${courseQueries.map((q) => `
-                  <div class="border rounded-3 p-3 bg-white">
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1.5">
-                      <div>
-                        <span class="font-monospace fw-bold text-primary">${S.esc(q.studentId)}</span>
-                        <strong class="ms-1">${S.esc(q.studentName)}</strong>
-                        <span class="text-muted ms-2">· ${S.esc(q.topicTitle)}</span>
-                      </div>
-                      <span class="status-pill ${q.status === 'Addressed' ? 'status-success' : 'status-warning'}">${S.esc(q.status)}</span>
+          <div class="row g-3 small align-items-stretch">
+            <!-- Left: Faculty AI Copilot Chat Thread -->
+            <div class="col-xl-7">
+              <div class="ai-chat-shell h-100">
+                <div class="ai-chat-header">
+                  <div class="d-flex align-items-center gap-2.5">
+                    <span class="ai-chat-avatar ai"><i class="bi bi-robot"></i></span>
+                    <div>
+                      <div class="fw-bold small lh-sm">AI Faculty Copilot (${S.esc(course.subjectCode)})</div>
+                      <div class="text-muted" style="font-size:11px;">Topic: ${S.esc(activeTopic?.title || course.subjectName)}</div>
                     </div>
-                    <p class="mb-2 fw-semibold text-dark">"${S.esc(q.question)}"</p>
-                    ${q.status === 'Addressed'
-                      ? `<div class="border-start border-3 border-success ps-2.5 py-1 bg-success-subtle bg-opacity-25 rounded-end">
-                           <div class="fw-semibold text-success" style="font-size:11px;">Addressed by ${S.esc(q.repliedBy)} · ${S.esc(q.repliedAt)}</div>
-                           <div>${S.esc(q.reply)}</div>
-                         </div>`
-                      : `<div>
-                           <textarea class="form-control form-control-sm mb-2 qry-reply-input" data-qid="${q.id}" rows="2" placeholder="Write faculty explanation or click AI Draft Reply..."></textarea>
-                           <div class="d-flex flex-wrap justify-content-end gap-2">
-                             <button type="button" class="btn btn-navy btn-sm fw-semibold qry-ai-draft" data-qid="${q.id}"><i class="bi bi-stars me-1"></i>AI Draft Reply</button>
-                             <button type="button" class="btn btn-primary btn-sm fw-semibold qry-send-reply" data-qid="${q.id}"><i class="bi bi-check2-circle me-1"></i>Address &amp; Send Reply</button>
-                           </div>
-                         </div>`}
-                  </div>`).join('') || '<div class="text-muted">No pending student queries for this course yet. Students can escalate doubts from their AI Assistant tab.</div>'}
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm py-0.5 px-2.5 fw-semibold" id="facClearChatBtn"><i class="bi bi-arrow-counterclockwise me-1"></i>Clear Chat</button>
+                </div>
+
+                <div class="ai-chat-prompts">
+                  ${[
+                    'Draft Detailed Study Notes',
+                    'Generate 5 Exam MCQs',
+                    'Create Worked Case Study',
+                    'Summarize Book Chapter',
+                  ].map((p) => `<button type="button" class="btn btn-light border btn-sm fac-ai-prompt" data-p="${S.esc(p)}" style="font-size:11.5px;"><i class="bi bi-stars text-primary me-1"></i>${S.esc(p)}</button>`).join('')}
+                </div>
+
+                <div class="ai-chat-thread flex-grow-1" id="facChatScroll">
+                  ${facChat.map((msg, idx) => {
+                    const isUser = msg.role === 'user';
+                    return `
+                      <div class="ai-chat-row ${isUser ? 'is-user' : 'is-ai'}">
+                        <span class="ai-chat-avatar ${isUser ? 'user' : 'ai'}">${isUser ? S.esc(facInitials) : '<i class="bi bi-stars"></i>'}</span>
+                        <div class="min-w-0">
+                          <div class="${isUser ? 'chat-bubble-user' : 'chat-bubble-ai'}" style="white-space:pre-line;">${S.esc(msg.text)}</div>
+                          <div class="ai-chat-meta">
+                            <span>${isUser ? S.esc(S.state.currentUser.name) : 'EduNova AI'} · ${S.esc(msg.time || 'Now')}</span>
+                            ${!isUser && msg.publishable ? `<button type="button" class="btn btn-success btn-sm py-0 px-2 fw-semibold fac-chat-pub" data-idx="${idx}" style="font-size:10.5px;"><i class="bi bi-cloud-upload me-1"></i>Publish to Materials</button>` : ''}
+                          </div>
+                        </div>
+                      </div>`;
+                  }).join('')}
+                </div>
+
+                <form id="facAiAskForm" class="ai-chat-composer">
+                  <div class="d-flex gap-2 align-items-center">
+                    <input class="form-control form-control-sm rounded-3 py-2" id="facAiAskIn" placeholder="Ask AI to draft notes, MCQs, rubrics, or check ${S.esc(course.subjectCode)} textbook...">
+                    <button class="btn btn-primary btn-sm px-3 py-2 fw-semibold text-nowrap" type="submit"><i class="bi bi-send-fill me-1"></i>Send</button>
+                  </div>
+                </form>
               </div>
             </div>
 
-            <!-- Course Authoring Generator -->
-            <div class="saas-card p-4">
-              <h6 class="fw-bold mb-1"><i class="bi bi-robot text-primary me-1"></i>AI Course Authoring Assistant (${S.esc(course.subjectCode)})</h6>
-              <p class="text-muted mb-3">Synthesize syllabus-grounded notes, slide decks, summaries, or MCQs for <strong>${S.esc(activeTopic?.title || course.subjectName)}</strong> and publish straight to Current Lesson Materials.</p>
-              <div class="row g-3 mb-3">
-                <div class="col-md-5"><select class="form-select form-select-sm" id="aiMatFmt">${['Detailed Study Notes', 'PowerPoint Presentation', 'Topic Summary', 'MCQ Questions', 'Descriptive Questions'].map((f) => `<option>${f}</option>`).join('')}</select></div>
-                <div class="col-md-4"><select class="form-select form-select-sm" id="aiMatDiff"><option>Beginner</option><option selected>Intermediate</option><option>Advanced</option></select></div>
-                <div class="col-md-3"><button class="btn btn-primary btn-sm w-100 fw-semibold" id="aiMatGenBtn"><i class="bi bi-stars me-1"></i>Generate</button></div>
+            <!-- Right: Student Queries Chat Resolution Panel -->
+            <div class="col-xl-5">
+              <div class="ai-chat-shell h-100">
+                <div class="ai-chat-header">
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="ai-chat-avatar ai"><i class="bi bi-chat-dots-fill"></i></span>
+                    <div>
+                      <div class="fw-bold small lh-sm">Student Queries Queue</div>
+                      <div class="text-muted" style="font-size:11px;">${S.esc(course.subjectCode)} · Two-Way Resolution</div>
+                    </div>
+                  </div>
+                  <span class="badge bg-primary text-white">${courseQueries.filter((q) => q.status === 'Pending').length} Pending</span>
+                </div>
+
+                <div class="p-3 vstack gap-3 flex-grow-1" style="max-height:470px;overflow-y:auto;background:#f8fafc;">
+                  ${courseQueries.map((q) => {
+                    const stuInit = (q.studentName || 'ST').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+                    return `
+                      <div class="bg-white border rounded-4 p-3 vstack gap-2.5 shadow-sm">
+                        <div class="d-flex justify-content-between align-items-center gap-2 border-bottom pb-1.5">
+                          <div class="text-truncate">
+                            <span class="font-monospace fw-bold text-primary">${S.esc(q.studentId)}</span>
+                            <strong class="ms-1">${S.esc(q.studentName)}</strong>
+                            <div class="text-muted text-truncate" style="font-size:11px;">${S.esc(q.topicTitle)}</div>
+                          </div>
+                          <span class="status-pill ${q.status === 'Addressed' ? 'status-success' : 'status-warning'} shrink-0">${S.esc(q.status)}</span>
+                        </div>
+
+                        <!-- Left-aligned Student Message Bubble -->
+                        <div class="ai-chat-row is-ai" style="max-width:95%;">
+                          <span class="ai-chat-avatar ai">${S.esc(stuInit)}</span>
+                          <div class="min-w-0">
+                            <div class="chat-bubble-ai">${S.esc(q.question)}</div>
+                            <div class="ai-chat-meta"><span>Asked ${S.esc(q.askedAt)}</span></div>
+                          </div>
+                        </div>
+
+                        ${q.status === 'Addressed' ? `
+                          <!-- Right-aligned Faculty Reply Bubble -->
+                          <div class="ai-chat-row is-user" style="max-width:95%;">
+                            <span class="ai-chat-avatar user">${S.esc(facInitials)}</span>
+                            <div class="min-w-0">
+                              <div class="chat-bubble-user">${S.esc(q.reply)}</div>
+                              <div class="ai-chat-meta"><span>Replied by ${S.esc(q.repliedBy)} · ${S.esc(q.repliedAt)}</span></div>
+                            </div>
+                          </div>` : `
+                          <div class="border-top pt-2">
+                            <textarea class="form-control form-control-sm rounded-3 mb-2 qry-reply-input" data-qid="${q.id}" rows="2" placeholder="Reply to ${S.esc(q.studentName)}..."></textarea>
+                            <div class="d-flex justify-content-end gap-2">
+                              <button type="button" class="btn btn-navy btn-sm py-1 px-2.5 fw-semibold qry-ai-draft" data-qid="${q.id}"><i class="bi bi-stars me-1"></i>AI Draft</button>
+                              <button type="button" class="btn btn-primary btn-sm py-1 px-2.5 fw-semibold qry-send-reply" data-qid="${q.id}"><i class="bi bi-send-fill me-1"></i>Send Reply</button>
+                            </div>
+                          </div>`}
+                      </div>`;
+                  }).join('') || '<div class="text-center text-muted py-5">No student queries yet for this course.</div>'}
+                </div>
               </div>
-              <textarea class="form-control font-monospace small mb-3" id="aiMatOut" rows="6" placeholder="Click Generate to draft syllabus-aligned academic material..."></textarea>
-              <div class="text-end"><button class="btn btn-success btn-sm fw-semibold" id="aiMatSaveBtn">Save &amp; Publish to Lesson Materials</button></div>
             </div>
           </div>`;
+      } else if (this.activeMaterialTab === 'question-papers') {
+        const qPapers = (S.state.oldQuestionPapers || [])
+          .filter((qp) => qp.subjectCode === course.subjectCode)
+          .sort((a, b) => Number(b.year) - Number(a.year));
+        tabContent = `
+          <div class="vstack gap-4 small">
+            <form id="facUploadQpForm" class="saas-card p-3 p-md-4">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                  <h6 class="fw-bold mb-0"><i class="bi bi-file-earmark-arrow-up text-primary me-1"></i>Upload Last Year Question Paper (${S.esc(course.subjectCode)})</h6>
+                  <small class="text-muted">Uploaded papers sync directly to the Student Old Question Papers tab</small>
+                </div>
+                <span class="badge bg-primary text-white">${qPapers.length} Paper(s) Uploaded</span>
+              </div>
+              <div class="row g-2.5 mb-2.5">
+                <div class="col-md-5"><label class="form-label fw-semibold">Question Paper Title *</label><input class="form-control form-control-sm" name="title" placeholder="e.g., MBA End-Semester Exam — ${S.esc(course.subjectName)}" required></div>
+                <div class="col-6 col-md-2"><label class="form-label fw-semibold">Exam Session *</label><select class="form-select form-select-sm" name="semSession"><option value="JAN">JAN</option><option value="JUN">JUN</option></select></div>
+                <div class="col-6 col-md-2"><label class="form-label fw-semibold">Year *</label><select class="form-select form-select-sm" name="year">${[2026, 2025, 2024, 2023, 2022, 2021].map((y) => `<option value="${y}">${y}</option>`).join('')}</select></div>
+                <div class="col-md-3"><label class="form-label fw-semibold">Max Marks</label><input type="number" class="form-control form-control-sm" name="totalMarks" value="100"></div>
+              </div>
+              <div class="mb-2.5">
+                <label class="form-label fw-semibold">Question Paper Text / Summary *</label>
+                <textarea class="form-control form-control-sm" name="questionsText" rows="3" placeholder="PART A (10 x 2 = 20 Marks)... PART B (5 x 16 = 80 Marks)..." required></textarea>
+              </div>
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <label class="btn btn-secondary btn-sm mb-0 cursor-pointer fw-semibold">
+                  <i class="bi bi-paperclip me-1"></i>Attach Question Paper PDF <input type="file" id="qpFileIn" class="d-none" accept=".pdf,.doc,.docx">
+                </label>
+                <span class="text-muted" id="qpFileLbl" style="font-size:11px;">Optional PDF/DOCX attachment</span>
+                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold"><i class="bi bi-cloud-upload me-1"></i>Upload Question Paper</button>
+              </div>
+            </form>
+
+            <div class="saas-card p-3 p-md-4">
+              <h6 class="fw-bold mb-3"><i class="bi bi-archive text-primary me-1"></i>Uploaded Previous Question Papers (${qPapers.length})</h6>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Session &amp; Year</th>
+                      <th>Question Paper Title</th>
+                      <th>File Name</th>
+                      <th>Marks</th>
+                      <th>Uploaded</th>
+                      <th class="text-center">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${qPapers.map((qp) => `
+                      <tr>
+                        <td><span class="badge bg-primary text-white">${S.esc(qp.semSession)} ${qp.year}</span></td>
+                        <td class="fw-semibold">${S.esc(qp.title)}</td>
+                        <td class="font-monospace text-muted">${S.esc(qp.fileName)}</td>
+                        <td class="fw-semibold">${qp.totalMarks || 100}</td>
+                        <td class="text-muted">${S.esc(qp.uploadedDate)}</td>
+                        <td class="text-center text-nowrap">
+                          <div class="d-inline-flex gap-1">
+                            <button type="button" class="btn btn-primary btn-sm py-0.5 px-2 fw-semibold qp-view" data-id="${qp.id}">View</button>
+                            <button type="button" class="btn btn-navy btn-sm py-0.5 px-2 fw-semibold qp-expand" data-id="${qp.id}" title="Full Screen in Next Tab"><i class="bi bi-arrows-fullscreen"></i></button>
+                            <button type="button" class="btn btn-danger btn-sm py-0.5 px-2 fw-semibold qp-del" data-id="${qp.id}">Delete</button>
+                          </div>
+                        </td>
+                      </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">No question papers uploaded for this course yet.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>`;
+      } else {
+        tabContent = '';
       }
 
       container.innerHTML = `
@@ -1607,13 +1670,27 @@
           <div class="col-lg-4 col-xl-3">
             <div class="saas-card p-3 small">
               <div class="fw-bold mb-2">Course Content</div>
-              <div class="bg-light rounded-3 p-2.5 mb-3">
+              <div class="bg-light rounded-3 p-2.5 mb-2.5">
                 <div class="d-flex justify-content-between mb-1"><span>Course Progress</span><strong>${stats.materialPct}%</strong></div>
                 <div class="progress mb-1" style="height:6px;"><div class="progress-bar bg-primary" style="width:${stats.materialPct}%"></div></div>
                 <div class="text-muted" style="font-size:11px;">${stats.coveredCount} of ${stats.topics.length} topics have materials</div>
               </div>
 
+              <!-- Moved Directly After Course Progress -->
               <div class="vstack gap-2 mb-3">
+                <button class="btn btn-primary btn-sm w-100 fw-semibold" id="addNewModBtn"><i class="bi bi-plus-circle me-1"></i>Add New Unit and Topics</button>
+                <button class="btn btn-navy btn-sm w-100 fw-semibold" id="bulkBookScanBtn"><i class="bi bi-journal-arrow-up me-1"></i>Bulk Book Upload &amp; AI Scan</button>
+                ${courseBook ? `
+                  <div class="p-2 rounded-3 bg-light border d-flex justify-content-between align-items-center gap-2" style="font-size:11px;">
+                    <div class="min-w-0">
+                      <div class="fw-bold text-primary text-truncate"><i class="bi bi-book-half me-1"></i>${S.esc(courseBook.bookTitle)}</div>
+                      <div class="text-muted">${courseBook.totalPages} pages · ${courseBook.chapters.length} units mapped</div>
+                    </div>
+                    <button type="button" class="btn btn-navy btn-sm py-0.5 px-2 shrink-0" id="facBookExpandBtn" title="Open Full Textbook in Next Tab"><i class="bi bi-arrows-fullscreen"></i></button>
+                  </div>` : ''}
+              </div>
+
+              <div class="vstack gap-2">
                 ${course.units.map((u, uIdx) => {
                   const isOpen = !!this.expandedModules[u.id];
                   return `
@@ -1637,18 +1714,10 @@
                     </div>`;
                 }).join('')}
               </div>
-
-              <button class="btn btn-primary btn-sm w-100 fw-semibold" id="addNewModBtn"><i class="bi bi-plus-circle me-1"></i>Add New Module</button>
-              <button class="btn btn-navy btn-sm w-100 fw-semibold mt-2" id="bulkBookScanBtn"><i class="bi bi-journal-arrow-up me-1"></i>Bulk Book Upload &amp; AI Scan</button>
-              ${courseBook ? `
-                <div class="mt-2 p-2 rounded-3 bg-light border" style="font-size:11px;">
-                  <div class="fw-bold text-primary text-truncate"><i class="bi bi-book-half me-1"></i>${S.esc(courseBook.bookTitle)}</div>
-                  <div class="text-muted">${courseBook.totalPages} pages · ${courseBook.chapters.length} units mapped to Student Book Reader</div>
-                </div>` : ''}
             </div>
           </div>
 
-          <!-- Right Materials / Requests / Responses / AI Assistant (Student Portal Tab Standard) -->
+          <!-- Right Materials / Requests / Responses / AI Assistant / Question Papers -->
           <div class="col-lg-8 col-xl-9">
             <div class="slw-tabs-bar mb-3">
               ${[
@@ -1656,6 +1725,7 @@
                 ['requests', 'Pending Student Requests', 'bi-person-exclamation'],
                 ['responses', 'Student Responses', 'bi-chat-square-text'],
                 ['ai-assistant', 'AI Assistant', 'bi-robot'],
+                ['question-papers', 'Last Year Question Papers', 'bi-file-earmark-text'],
               ].map(([id, lbl, ic]) => `
                 <button class="slw-tab-btn ${this.activeMaterialTab === id ? 'active' : ''} mu-tab-btn" data-tab="${id}">
                   <i class="bi ${ic}"></i><span>${lbl}</span>
@@ -1683,38 +1753,43 @@
       }));
 
       document.getElementById('addNewModBtn').onclick = () => {
-        S.openModal('Add New Course Module', `${course.subjectCode} — ${course.subjectName}`, `
+        S.openModal('Add New Unit and Topics', `${course.subjectCode} — ${course.subjectName}`, `
           <form id="newModForm" class="vstack gap-3 small">
-            <div><label class="form-label fw-semibold">Module / Unit Title *</label><input class="form-control" name="unitTitle" placeholder="Unit ${course.units.length + 1}: ..." required></div>
-            <div><label class="form-label fw-semibold">Initial Topic Title *</label><input class="form-control" name="topicTitle" placeholder="Core Lesson Topic..." required></div>
-            <div class="text-end"><button class="btn btn-navy btn-sm" type="submit">Add Module</button></div>
+            <div><label class="form-label fw-semibold">Unit Title *</label><input class="form-control" name="unitTitle" placeholder="Unit ${course.units.length + 1}: ..." required></div>
+            <div><label class="form-label fw-semibold">Topics (one per line or comma-separated) *</label><textarea class="form-control" name="topicTitles" rows="3" placeholder="e.g., Topic 1 Title, Topic 2 Title" required></textarea></div>
+            <div class="text-end"><button class="btn btn-primary btn-sm fw-semibold" type="submit">Add Unit &amp; Topics</button></div>
           </form>`, '', 'modal-md');
         document.getElementById('newModForm').onsubmit = (e) => {
           e.preventDefault();
           const fd = Object.fromEntries(new FormData(e.target).entries());
           const uid = 'u-' + Date.now();
-          const tid = 'top-' + Date.now();
+          const parsedTopics = String(fd.topicTitles || '')
+            .split(/[\n,]+/)
+            .map((x) => x.trim())
+            .filter(Boolean);
+          const list = parsedTopics.length ? parsedTopics : ['Core Unit Topic'];
+          const unitTopics = list.map((tpTitle, idx) => ({
+            id: `top-${Date.now()}-${idx}`,
+            title: tpTitle,
+            duration: 25,
+            objectives: ['Understand ' + tpTitle],
+            notes: 'Faculty authored unit and topic study content.',
+            summary: tpTitle,
+            examples: ['Worked MBA managerial case example'],
+            definitions: [{ term: tpTitle, definition: 'Core unit concept.' }],
+            video: 'Lecture: ' + tpTitle,
+          }));
           course.units.push({
             id: uid,
             unitNumber: course.units.length + 1,
             title: fd.unitTitle.trim(),
-            topics: [{
-              id: tid,
-              title: fd.topicTitle.trim(),
-              duration: 25,
-              objectives: ['Understand ' + fd.topicTitle.trim()],
-              notes: 'Faculty authored module content.',
-              summary: fd.topicTitle.trim(),
-              examples: ['Worked academic trace'],
-              definitions: [{ term: fd.topicTitle.trim(), definition: 'Course unit concept.' }],
-              video: 'Lecture: ' + fd.topicTitle.trim(),
-            }],
+            topics: unitTopics,
           });
           this.expandedModules[uid] = true;
-          this.activeTopicId = tid;
+          this.activeTopicId = unitTopics[0].id;
           S.save();
           S.closeModal();
-          S.toast('Module Added', `${fd.unitTitle} added to ${course.subjectCode}.`);
+          S.toast('Unit & Topics Added', `${fd.unitTitle.trim()} (${unitTopics.length} topic(s)) added to ${course.subjectCode}.`);
           rerender();
         };
       };
@@ -1830,6 +1905,21 @@
         };
       };
 
+      const facBookExp = document.getElementById('facBookExpandBtn');
+      if (facBookExp && courseBook) {
+        facBookExp.onclick = () => {
+          const fullBookHtml = `
+            <div class="alert alert-light border mb-3"><strong>Overall Book Synthesis:</strong> ${S.esc(courseBook.overallOverview || course.description)}</div>
+            ${courseBook.chapters.map((ch) => `
+              <div class="slw-book-chapter-card">
+                <div class="d-flex justify-content-between align-items-center mb-1"><strong class="text-danger">${S.esc(ch.unitTitle)}</strong><span class="badge bg-light text-dark border">${S.esc(ch.pages)} · ${ch.topicsMapped} Topics</span></div>
+                <p class="mb-1.5">${S.esc(ch.summary)}</p>
+                ${ch.keyFormulas ? `<div class="bg-light p-2 rounded small font-monospace"><strong>Key Formula / Model:</strong> ${S.esc(ch.keyFormulas)}</div>` : ''}
+              </div>`).join('')}`;
+          S.openFullscreenTab(courseBook.bookTitle, `${course.subjectCode} · ${courseBook.author} · ${courseBook.totalPages} Pages`, fullBookHtml);
+        };
+      }
+
       if (this.activeMaterialTab === 'materials') {
         container.querySelectorAll('.attach-type-btn').forEach((b) => (b.onclick = () => {
           this.selectedAttachmentType = b.dataset.atype;
@@ -1858,6 +1948,9 @@
           };
           const sizeMap = { PDF: '1.2 MB', PPT: '2.4 MB', DOCX: '0.6 MB', Video: '4.8 MB', Image: '0.8 MB', URL: 'Link' };
           const trainAi = !!e.target.trainAi.checked;
+          const dupMatch = mats.some((ex) => ex.title.toLowerCase().includes(fd.title.trim().toLowerCase().slice(0, 12)));
+          const dupPct = dupMatch ? 18 : 3 + (fd.title.trim().length % 7);
+          const relPct = trainAi ? Math.max(88, 99 - Math.round(dupPct / 2)) : 84;
           const newItem = {
             id: 'cnt-' + Date.now(),
             title: fd.title.trim(),
@@ -1872,6 +1965,8 @@
             difficulty: 'Intermediate',
             generatedDate: new Date().toISOString().slice(0, 10),
             status: 'Published',
+            duplicatePct: dupPct,
+            relevantPct: relPct,
             sizeLabel: sizeMap[this.selectedAttachmentType] || '0.5 MB',
             hours: fd.hours || '0.5',
             aiTrained: trainAi,
@@ -1915,7 +2010,14 @@
 
         container.querySelectorAll('.mat-prev').forEach((b) => (b.onclick = () => {
           const it = S.state.contentItems.find((x) => x.id === b.dataset.id);
-          if (it) S.openModal(it.title, `${it.subjectCode} · ${it.topic} · ${it.status}`, `<pre class="small mb-0" style="white-space:pre-wrap;">${S.esc(it.body)}</pre>`);
+          if (!it) return;
+          S.openModal(it.title, `${it.subjectCode} · ${it.topic} · ${it.status}`, `<pre class="small mb-0" style="white-space:pre-wrap;">${S.esc(it.body)}</pre>`, `<button type="button" class="btn btn-navy btn-sm fw-semibold" id="facMatOpenTabBtn"><i class="bi bi-arrows-fullscreen me-1"></i>Open Full Screen in Next Tab</button>`);
+          const ot = document.getElementById('facMatOpenTabBtn');
+          if (ot) ot.onclick = () => S.openFullscreenTab(it.title, `${it.subjectCode} · ${it.topic} (${it.contentType})`, `<pre style="white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.6;">${S.esc(it.body)}</pre>`);
+        }));
+        container.querySelectorAll('.mat-expand').forEach((b) => (b.onclick = () => {
+          const it = S.state.contentItems.find((x) => x.id === b.dataset.id);
+          if (it) S.openFullscreenTab(it.title, `${it.subjectCode} · ${it.topic} (${it.contentType})`, `<div class="small text-muted mb-3">Status: <strong>${S.esc(it.status)}</strong> · Size: ${S.esc(it.sizeLabel || '0.5 MB')} · Hours: ${S.esc(it.hours || '0.5')}h</div><pre style="white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.6;">${S.esc(it.body)}</pre>`);
         }));
         container.querySelectorAll('.mat-pub').forEach((b) => (b.onclick = () => {
           const it = S.state.contentItems.find((x) => x.id === b.dataset.id);
@@ -1939,23 +2041,79 @@
       }
 
       if (this.activeMaterialTab === 'ai-assistant') {
+        const sendFacChat = (promptText) => {
+          const q = (promptText || '').trim();
+          if (!q) return;
+          const chat = this.facChatHistories[course.subjectCode];
+          chat.push({ role: 'user', text: q, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+          const ql = q.toLowerCase();
+          const tName = activeTopic?.title || course.subjectName;
+          const refChap = courseBook?.chapters?.find((c) => c.unitNumber === (activeEntry ? activeEntry.uIdx + 1 : 1));
+          let ans = '';
+          let cType = 'Detailed Study Notes';
+          if (ql.includes('mcq') || ql.includes('quiz')) {
+            cType = 'MCQ Questions';
+            ans = `Draft MCQs — ${course.subjectCode} (${tName}):\n1. What is the primary decision rule in ${tName}?\n   A) ${activeTopic?.definitions?.[0]?.definition || 'Optimal feasible criterion'}\n   B) Arbitrary heuristic cut-off\n2. Application Check: ${(activeTopic?.examples && activeTopic.examples[0]) || course.description}`;
+          } else if (ql.includes('book') || ql.includes('summar')) {
+            cType = 'Topic Summary';
+            ans = `Book & Unit Synthesis — ${tName}:\n• Core Note: ${activeTopic?.notes || course.description}\n${refChap ? `• Textbook (${courseBook.bookTitle}, ${refChap.pages}): ${refChap.summary}\n• Formula: ${refChap.keyFormulas}` : ''}`;
+          } else {
+            ans = `Teaching Notes — ${course.subjectCode} (${tName}):\n• Objective: ${(activeTopic?.objectives || [])[0] || course.description}\n• Theory & Method: ${activeTopic?.notes || ''}\n• Worked Case Example: ${(activeTopic?.examples && activeTopic.examples[0]) || 'Step-by-step MBA managerial trace.'}`;
+          }
+          chat.push({
+            role: 'ai',
+            time: 'Just now',
+            publishable: true,
+            contentType: cType,
+            title: `${tName} (${cType})`,
+            text: ans,
+          });
+          rerender();
+        };
+
+        const clrFac = document.getElementById('facClearChatBtn');
+        if (clrFac) clrFac.onclick = () => { delete this.facChatHistories[course.subjectCode]; rerender(); };
+        container.querySelectorAll('.fac-ai-prompt').forEach((b) => (b.onclick = () => sendFacChat(b.dataset.p)));
         const facForm = document.getElementById('facAiAskForm');
         if (facForm) {
           facForm.onsubmit = (e) => {
             e.preventDefault();
-            const q = document.getElementById('facAiAskIn').value.trim();
-            const ansBox = document.getElementById('facAiAskAns');
-            if (!q || !ansBox) return;
-            const refTopic = allTopics.find((x) => x.topic.title.toLowerCase().includes(q.toLowerCase().split(' ')[0])) || activeEntry;
-            const refChap = courseBook?.chapters?.find((c) => c.unitNumber === (refTopic ? refTopic.uIdx + 1 : 1));
-            ansBox.innerHTML = `
-              <div class="fw-bold text-primary mb-1"><i class="bi bi-stars me-1"></i>EduNova ${S.esc(course.subjectCode)} Copilot Answer</div>
-              <div class="mb-1">${S.esc(refTopic?.topic?.notes || course.description)}</div>
-              <div class="text-muted"><strong>Worked Context:</strong> ${S.esc(refTopic?.topic?.examples?.[0] || '')}</div>
-              ${refChap ? `<div class="text-muted mt-1"><strong>Scanned Book (${S.esc(courseBook.bookTitle)}, ${S.esc(refChap.pages)}):</strong> ${S.esc(refChap.keyFormulas)}</div>` : ''}`;
-            ansBox.classList.remove('d-none');
+            sendFacChat(document.getElementById('facAiAskIn').value);
           };
         }
+        const fScroll = document.getElementById('facChatScroll');
+        if (fScroll) fScroll.scrollTop = fScroll.scrollHeight;
+
+        container.querySelectorAll('.fac-chat-pub').forEach((btn) => (btn.onclick = () => {
+          const msg = this.facChatHistories[course.subjectCode]?.[Number(btn.dataset.idx)];
+          if (!msg) return;
+          const tName = activeTopic?.title || 'Core Topic';
+          S.state.contentItems.unshift({
+            id: 'cnt-' + Date.now(),
+            title: msg.title || `${tName} (AI Notes)`,
+            subjectCode: course.subjectCode,
+            subjectName: course.subjectName,
+            programmeCode: course.programmeCode,
+            professorId: 'prof-1',
+            professorName: S.state.currentUser.name,
+            unit: activeEntry ? `Unit ${activeEntry.uIdx + 1}` : 'Unit 1',
+            topic: tName,
+            contentType: msg.contentType || 'Detailed Study Notes',
+            difficulty: 'Intermediate',
+            generatedDate: new Date().toISOString().slice(0, 10),
+            status: 'Published',
+            aiTrained: true,
+            sizeLabel: '0.5 MB',
+            hours: '0.5',
+            body: msg.text,
+            reviewComment: 'Generated via Faculty AI Copilot & Published',
+            history: [{ version: 'v1.0', date: new Date().toISOString().slice(0, 10), actor: S.state.currentUser.name, action: 'Published' }],
+          });
+          S.save();
+          S.toast('Published to Lesson Materials', `${msg.title || tName} is now live.`);
+          this.activeMaterialTab = 'materials';
+          rerender();
+        }));
 
         container.querySelectorAll('.qry-ai-draft').forEach((btn) => (btn.onclick = () => {
           const qObj = (S.state.courseQueries || []).find((x) => x.id === btn.dataset.qid);
@@ -1963,7 +2121,7 @@
           if (!qObj || !inp) return;
           const matchTopic = allTopics.find((x) => qObj.topicTitle.toLowerCase().includes(x.topic.title.toLowerCase().slice(0, 12)))?.topic || activeTopic;
           inp.value = `Dear ${qObj.studentName}, regarding ${qObj.topicTitle}: ${matchTopic?.notes || course.description} Key takeaway: ${matchTopic?.examples?.[0] || matchTopic?.summary || 'Refer to Unit class notes.'}`;
-          S.toast('AI Reply Drafted', 'Review and click Address & Send Reply.');
+          S.toast('AI Reply Drafted', 'Review and click Send Reply.');
         }));
 
         container.querySelectorAll('.qry-send-reply').forEach((btn) => (btn.onclick = () => {
@@ -1971,7 +2129,7 @@
           const inp = container.querySelector(`.qry-reply-input[data-qid="${btn.dataset.qid}"]`);
           if (!qObj || !inp) return;
           const txt = inp.value.trim();
-          if (!txt) return S.toast('Reply Required', 'Enter a response or click AI Draft Reply.', 'warning');
+          if (!txt) return S.toast('Reply Required', 'Enter a response or click AI Draft.', 'warning');
           qObj.status = 'Addressed';
           qObj.reply = txt;
           qObj.repliedBy = S.state.currentUser.name;
@@ -1990,45 +2148,57 @@
           S.toast('Query Addressed', `Reply sent to ${qObj.studentName}.`);
           rerender();
         }));
+      }
 
-        document.getElementById('aiMatGenBtn').onclick = () => {
-          const fmt = document.getElementById('aiMatFmt').value;
-          const diff = document.getElementById('aiMatDiff').value;
-          const tName = activeTopic?.title || course.subjectName;
-          document.getElementById('aiMatOut').value = `[AI TEACHING ASSISTANT · ${fmt.toUpperCase()}]\nCourse: ${course.subjectCode} — ${course.subjectName}\nTopic: ${tName} (${diff})\n\n1. Key Concepts & Invariants\n${activeTopic?.notes || course.description}\n\n2. Worked Example\n${activeTopic?.examples?.[0] || 'Step-by-step academic walkthrough.'}`;
-          S.toast('Draft Generated', `${fmt} ready to edit or publish.`);
-        };
-        document.getElementById('aiMatSaveBtn').onclick = () => {
-          const body = document.getElementById('aiMatOut').value.trim();
-          if (!body) return S.toast('Generate Content First', 'Click Generate before saving.', 'warning');
-          const fmt = document.getElementById('aiMatFmt').value;
-          const tName = activeTopic?.title || 'Core Topic';
-          S.state.contentItems.unshift({
-            id: 'cnt-' + Date.now(),
-            title: `${tName} (${fmt})`,
-            subjectCode: course.subjectCode,
-            subjectName: course.subjectName,
-            programmeCode: course.programmeCode,
-            professorId: 'prof-1',
-            professorName: S.state.currentUser.name,
-            unit: activeEntry ? `Unit ${activeEntry.uIdx + 1}` : 'Unit 1',
-            topic: tName,
-            contentType: fmt,
-            difficulty: document.getElementById('aiMatDiff').value,
-            generatedDate: new Date().toISOString().slice(0, 10),
-            status: 'Published',
-            aiTrained: true,
-            sizeLabel: '0.5 MB',
-            hours: '0.5',
-            body,
-            reviewComment: 'Generated via AI Assistant & Published',
-            history: [{ version: 'v1.0', date: new Date().toISOString().slice(0, 10), actor: S.state.currentUser.name, action: 'Published' }],
-          });
-          S.save();
-          S.toast('Published to Lesson Materials', `${tName} (${fmt}) is live.`);
-          this.activeMaterialTab = 'materials';
-          rerender();
-        };
+      if (this.activeMaterialTab === 'question-papers') {
+        const qpFileIn = document.getElementById('qpFileIn');
+        if (qpFileIn) {
+          qpFileIn.onchange = (e) => {
+            if (e.target.files[0]) document.getElementById('qpFileLbl').textContent = `Selected: ${e.target.files[0].name}`;
+          };
+        }
+        const qpForm = document.getElementById('facUploadQpForm');
+        if (qpForm) {
+          qpForm.onsubmit = (e) => {
+            e.preventDefault();
+            const fd = Object.fromEntries(new FormData(e.target).entries());
+            const pickedFile = qpFileIn?.files?.[0]?.name || `${course.subjectCode}_${fd.semSession}_${fd.year}_QP.pdf`;
+            S.state.oldQuestionPapers = S.state.oldQuestionPapers || [];
+            S.state.oldQuestionPapers.unshift({
+              id: 'qp-' + Date.now(),
+              subjectCode: course.subjectCode,
+              semSession: fd.semSession,
+              year: Number(fd.year),
+              title: fd.title.trim(),
+              fileName: pickedFile,
+              size: '410 KB',
+              totalMarks: Number(fd.totalMarks) || 100,
+              uploadedBy: S.state.currentUser.name,
+              uploadedDate: new Date().toISOString().slice(0, 10),
+              questionsText: fd.questionsText.trim(),
+            });
+            S.pushActivity('Last year question paper uploaded', `${course.subjectCode}: ${fd.semSession} ${fd.year}`, S.state.currentUser.name);
+            S.save();
+            S.toast('Question Paper Uploaded', `${fd.semSession} ${fd.year} paper synced to Student Old Question Papers tab.`);
+            rerender();
+          };
+        }
+        container.querySelectorAll('.qp-view').forEach((b) => (b.onclick = () => {
+          const qp = (S.state.oldQuestionPapers || []).find((x) => x.id === b.dataset.id);
+          if (!qp) return;
+          S.openModal(qp.title, `${qp.subjectCode} · ${qp.semSession} ${qp.year} · Max ${qp.totalMarks} Marks`, `<pre class="small mb-0" style="white-space:pre-wrap;">${S.esc(qp.questionsText)}</pre>`, `<button type="button" class="btn btn-navy btn-sm fw-semibold" id="qpModalExp"><i class="bi bi-arrows-fullscreen me-1"></i>Expand Next Tab</button>`, 'modal-lg');
+          const ex = document.getElementById('qpModalExp');
+          if (ex) ex.onclick = () => S.openFullscreenTab(qp.title, `${qp.subjectCode} · ${qp.semSession} ${qp.year}`, `<pre style="white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.6;">${S.esc(qp.questionsText)}</pre>`);
+        }));
+        container.querySelectorAll('.qp-expand').forEach((b) => (b.onclick = () => {
+          const qp = (S.state.oldQuestionPapers || []).find((x) => x.id === b.dataset.id);
+          if (qp) S.openFullscreenTab(qp.title, `${qp.subjectCode} · ${qp.semSession} ${qp.year} · Max ${qp.totalMarks} Marks`, `<pre style="white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.6;">${S.esc(qp.questionsText)}</pre>`);
+        }));
+        container.querySelectorAll('.qp-del').forEach((b) => (b.onclick = () => {
+          if (!confirm('Remove this question paper?')) return;
+          S.state.oldQuestionPapers = (S.state.oldQuestionPapers || []).filter((x) => x.id !== b.dataset.id);
+          S.save(); S.toast('Question Paper Removed', '', 'info'); rerender();
+        }));
       }
     },
 

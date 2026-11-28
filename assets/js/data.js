@@ -1,5 +1,5 @@
 (function (global) {
-  const STORAGE_KEY = 'edunova_bs_state_v11';
+  const STORAGE_KEY = 'edunova_bs_state_v12';
 
   const DEMO_USERS = {
     admin: {
@@ -659,6 +659,31 @@
           repliedAt: '2026-11-27 10:30 AM',
         },
       ],
+      oldQuestionPapers: [
+        { id: 'qp-1', subjectCode: 'MB25C07', semSession: 'JAN', year: 2026, title: 'MBA End-Semester Exam — Applied Operations Research (JAN 2026)', fileName: 'MB25C07_JAN_2026_QP.pdf', size: '420 KB', totalMarks: 100, uploadedBy: 'Mrs. GOKILAPRIYA K', uploadedDate: '2026-11-20', questionsText: 'PART A (10 x 2 = 20 Marks)\n1. Define slack, surplus and artificial variables in Simplex.\n2. State Little’s Law in M/M/1 queuing systems.\n3. Distinguish between Two-Phase and Big-M Penalty methods.\n\nPART B (5 x 16 = 80 Marks)\n11. (a) Solve the MBA production mix LP problem via Simplex tableau and interpret shadow prices.\n12. (a) Find optimal Transportation cost using VAM + MODI method with degeneracy resolution.\n13. Solve the 4x4 Zero-Sum Game using Dominance Rule & Oddments.\n14. Derive EOQ with price breaks and build Decision Tree EMV comparison.' },
+        { id: 'qp-2', subjectCode: 'MB25C07', semSession: 'JUN', year: 2025, title: 'MBA End-Semester Exam — Applied Operations Research (JUN 2025)', fileName: 'MB25C07_JUN_2025_QP.pdf', size: '395 KB', totalMarks: 100, uploadedBy: 'Mrs. GOKILAPRIYA K', uploadedDate: '2025-07-12', questionsText: 'PART A (10 x 2 = 20 Marks)\n1. What is an unbounded solution in Graphical LP?\n2. Define Hungarian assignment optimality rule.\n\nPART B (5 x 16 = 80 Marks)\n11. Formulate dual problem and test optimality via Simplex.\n12. Solve Travelling Salesman Assignment via Branch and Bound.\n13. Compute group vs individual replacement cost schedule for industrial machinery.' },
+        { id: 'qp-3', subjectCode: 'MB25C07', semSession: 'JAN', year: 2024, title: 'MBA End-Semester Exam — Applied Operations Research (JAN 2024)', fileName: 'MB25C07_JAN_2024_QP.pdf', size: '380 KB', totalMarks: 100, uploadedBy: 'Mrs. GOKILAPRIYA K', uploadedDate: '2024-02-08', questionsText: 'PART A (10 x 2 = 20 Marks)\n1. Define Pure vs Mixed Integer LP.\n2. Explain Saddle Point in Game Theory.\n\nPART B (5 x 16 = 80 Marks)\n11. Solve Mixed Integer problem using Cutting Plane algorithm.\n12. Evaluate M/M/1 queue utilization rho, Ls, Lq, Ws and Wq for bank teller desk.' },
+        { id: 'qp-4', subjectCode: 'MB25C07', semSession: 'JUN', year: 2023, title: 'MBA End-Semester Exam — Applied Operations Research (JUN 2023)', fileName: 'MB25C07_JUN_2023_QP.pdf', size: '360 KB', totalMarks: 100, uploadedBy: 'Mrs. GOKILAPRIYA K', uploadedDate: '2023-07-05', questionsText: 'PART A (10 x 2 = 20 Marks)\n1. Define Degeneracy in Transportation.\n\nPART B (5 x 16 = 80 Marks)\n11. Graphical & Simplex analysis of product allocation constraints.\n12. Monte Carlo demand simulation over 10 days using random digits.' },
+        { id: 'qp-5', subjectCode: 'MB25C07', semSession: 'JAN', year: 2022, title: 'MBA End-Semester Exam — Applied Operations Research (JAN 2022)', fileName: 'MB25C07_JAN_2022_QP.pdf', size: '345 KB', totalMarks: 100, uploadedBy: 'Mrs. GOKILAPRIYA K', uploadedDate: '2022-02-14', questionsText: 'PART A (10 x 2 = 20 Marks)\n1. Compare Decision Making under Risk vs Uncertainty.\n\nPART B (5 x 16 = 80 Marks)\n11. Solve Unbalanced Maximization Assignment Matrix.\n12. Hurwicz, Minimax Regret & Laplace decision evaluation case.' },
+
+        { id: 'qp-6', subjectCode: 'MB25201', semSession: 'JAN', year: 2026, title: 'MBA End-Semester Exam — Financial Management (JAN 2026)', fileName: 'MB25201_JAN_2026_QP.pdf', size: '410 KB', totalMarks: 100, uploadedBy: 'Mrs. GOKILAPRIYA K', uploadedDate: '2026-11-21', questionsText: 'PART A (10 x 2 = 20 Marks)\n1. Contrast Profit Maximization vs Wealth Maximization.\n2. Define Operating & Financial Leverage.\n\nPART B (5 x 16 = 80 Marks)\n11. Compute NPV, IRR, Payback and PI for mutually exclusive projects.\n12. Calculate book & market WACC using CAPM and after-tax debt cost.\n13. Compare Walter and Gordon Dividend Valuation Models.' },
+        { id: 'qp-7', subjectCode: 'MB25201', semSession: 'JUN', year: 2025, title: 'MBA End-Semester Exam — Financial Management (JUN 2025)', fileName: 'MB25201_JUN_2025_QP.pdf', size: '405 KB', totalMarks: 100, uploadedBy: 'Mrs. GOKILAPRIYA K', uploadedDate: '2025-07-14', questionsText: 'PART A\n1. Explain Time Value of Money & Annuity Due.\n\nPART B\n11. Working capital estimation & Cash Conversion Cycle case study.\n12. Modigliani-Miller Capital Structure Irrelevance proof.' },
+        { id: 'qp-8', subjectCode: 'MB25201', semSession: 'JAN', year: 2024, title: 'MBA End-Semester Exam — Financial Management (JAN 2024)', fileName: 'MB25201_JAN_2024_QP.pdf', size: '390 KB', totalMarks: 100, uploadedBy: 'Mrs. GOKILAPRIYA K', uploadedDate: '2024-02-10', questionsText: 'PART A\n1. Define CVP Break-Even Point.\n\nPART B\n11. EBIT-EPS Indifference Analysis under equity vs debenture financing.' },
+        { id: 'qp-9', subjectCode: 'MB25201', semSession: 'JUN', year: 2023, title: 'MBA End-Semester Exam — Financial Management (JUN 2023)', fileName: 'MB25201_JUN_2023_QP.pdf', size: '370 KB', totalMarks: 100, uploadedBy: 'Mrs. GOKILAPRIYA K', uploadedDate: '2023-07-08', questionsText: 'PART A\n1. State Baumol cash optimization formula.\n\nPART B\n11. Risk-Adjusted Discount Rate vs Certainty Equivalent capital budgeting.' },
+        { id: 'qp-10', subjectCode: 'MB25201', semSession: 'JAN', year: 2022, title: 'MBA End-Semester Exam — Financial Management (JAN 2022)', fileName: 'MB25201_JAN_2022_QP.pdf', size: '355 KB', totalMarks: 100, uploadedBy: 'Mrs. GOKILAPRIYA K', uploadedDate: '2022-02-16', questionsText: 'PART A\n1. Define Receivable Credit Terms 2/10 net 30.\n\nPART B\n11. Evaluate tightening vs relaxing credit policy on incremental profit.' },
+
+        { id: 'qp-11', subjectCode: 'MB25C09', semSession: 'JAN', year: 2026, title: 'MBA End-Semester Exam — Human Resource Management (JAN 2026)', fileName: 'MB25C09_JAN_2026_QP.pdf', size: '385 KB', totalMarks: 100, uploadedBy: 'Mrs. GOKILAPRIYA K', uploadedDate: '2026-11-22', questionsText: 'PART A\n1. Distinguish Job Description vs Job Specification.\n\nPART B\n11. Design BARS and 360-Degree Appraisal system for IT services team.\n12. Kirkpatrick 4-Level Training ROI evaluation model case.' },
+        { id: 'qp-12', subjectCode: 'MB25C09', semSession: 'JUN', year: 2025, title: 'MBA End-Semester Exam — Human Resource Management (JUN 2025)', fileName: 'MB25C09_JUN_2025_QP.pdf', size: '372 KB', totalMarks: 100, uploadedBy: 'Mrs. GOKILAPRIYA K', uploadedDate: '2025-07-18', questionsText: 'PART A\n1. Define Competency Mapping & HRIS.\n\nPART B\n11. Executive compensation benchmarking & retention incentives.' },
+        { id: 'qp-13', subjectCode: 'MB25C09', semSession: 'JAN', year: 2024, title: 'MBA End-Semester Exam — Human Resource Management (JAN 2024)', fileName: 'MB25C09_JAN_2024_QP.pdf', size: '350 KB', totalMarks: 100, uploadedBy: 'Mrs. GOKILAPRIYA K', uploadedDate: '2024-02-12', questionsText: 'PART A\n1. State Statutory Grievance Redressal steps.\n\nPART B\n11. Workforce demand & supply Markov chain forecasting.' },
+        { id: 'qp-14', subjectCode: 'MB25C09', semSession: 'JUN', year: 2023, title: 'MBA End-Semester Exam — Human Resource Management (JUN 2023)', fileName: 'MB25C09_JUN_2023_QP.pdf', size: '340 KB', totalMarks: 100, uploadedBy: 'Mrs. GOKILAPRIYA K', uploadedDate: '2023-07-11', questionsText: 'PART A\n1. Compare Coaching vs Mentoring.\n\nPART B\n11. Assessment Center simulation design for leadership pipeline.' },
+        { id: 'qp-15', subjectCode: 'MB25C09', semSession: 'JAN', year: 2022, title: 'MBA End-Semester Exam — Human Resource Management (JAN 2022)', fileName: 'MB25C09_JAN_2022_QP.pdf', size: '330 KB', totalMarks: 100, uploadedBy: 'Mrs. GOKILAPRIYA K', uploadedDate: '2022-02-18', questionsText: 'PART A\n1. Explain HR Accounting Methods.\n\nPART B\n11. Constructive Industrial Relations & Collective Bargaining case.' },
+
+        { id: 'qp-16', subjectCode: 'MB25C11', semSession: 'JUN', year: 2025, title: 'MBA Exam — Operations Management (JUN 2025)', fileName: 'MB25C11_JUN_2025_QP.pdf', size: '360 KB', totalMarks: 100, uploadedBy: 'Mrs. GOKILAPRIYA K', uploadedDate: '2025-07-15', questionsText: 'PART A\n1. Compute Process Capability Index Cpk.\n\nPART B\n11. Execute Six Sigma DMAIC project for manufacturing defect reduction.' },
+        { id: 'qp-17', subjectCode: 'MB25C11', semSession: 'JAN', year: 2024, title: 'MBA Exam — Operations Management (JAN 2024)', fileName: 'MB25C11_JAN_2024_QP.pdf', size: '348 KB', totalMarks: 100, uploadedBy: 'Mrs. GOKILAPRIYA K', uploadedDate: '2024-02-09', questionsText: 'PART A\n1. Define Lean 7 Wastes.\n\nPART B\n11. Construct X-bar and R Statistical Process Control charts.' },
+
+        { id: 'qp-18', subjectCode: 'MB25202', semSession: 'JUN', year: 2025, title: 'MBA Exam — Business Analytics (JUN 2025)', fileName: 'MB25202_JUN_2025_QP.pdf', size: '390 KB', totalMarks: 100, uploadedBy: 'Mrs. GOKILAPRIYA K', uploadedDate: '2025-07-16', questionsText: 'PART A\n1. Interpret Variance Inflation Factor (VIF) & Adjusted R-Squared.\n\nPART B\n11. Build Logistic Regression Churn Model and interpret ROC-AUC & Confusion Matrix.' },
+        { id: 'qp-19', subjectCode: 'MB25202', semSession: 'JAN', year: 2024, title: 'MBA Exam — Business Analytics (JAN 2024)', fileName: 'MB25202_JAN_2024_QP.pdf', size: '375 KB', totalMarks: 100, uploadedBy: 'Mrs. GOKILAPRIYA K', uploadedDate: '2024-02-11', questionsText: 'PART A\n1. Compare K-Means RFM Clustering vs Hierarchical Clustering.\n\nPART B\n11. Prescriptive Optimization & Retail KPI Dashboard Architecture.' },
+      ],
     };
   }
 
@@ -666,7 +691,7 @@
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) return Object.assign(buildInitialState(), JSON.parse(raw));
-      const legacy = localStorage.getItem('edunova_bs_state_v10') || localStorage.getItem('edunova_bs_state_v9') || localStorage.getItem('edunova_bs_state_v8') || localStorage.getItem('edunova_bs_state_v7');
+      const legacy = localStorage.getItem('edunova_bs_state_v11') || localStorage.getItem('edunova_bs_state_v10') || localStorage.getItem('edunova_bs_state_v9') || localStorage.getItem('edunova_bs_state_v8') || localStorage.getItem('edunova_bs_state_v7');
       if (legacy) {
         const parsedLegacy = JSON.parse(legacy);
         const fresh = buildInitialState();
@@ -763,6 +788,127 @@
       this.state.activityLogs.unshift({ action, target, actor, time: 'Just now' });
       this.state.activityLogs = this.state.activityLogs.slice(0, 12);
       this.save();
+    },
+    openFullscreenTab(title, subtitle, bodyHtml) {
+      const htmlDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${this.esc(title)} — EduNova AI Full-Screen Reader</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background: #f3f4f6; color: #111827; font-family: 'Inter', system-ui, -apple-system, sans-serif; margin: 0; }
+    .fs-topbar { background: #c8102e; color: #ffffff; padding: 14px 28px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 20; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16); }
+    .fs-container { max-width: 1120px; margin: 24px auto 48px; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 28px 34px; box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.12); }
+    .slw-book-chapter-card { border: 1px solid #e5e7eb; border-left: 4px solid #c8102e; border-radius: 10px; background: #ffffff; padding: 14px 16px; margin-bottom: 14px; }
+    .slw-book-page-sheet { border: 1px solid #e2e8f0; border-top: 3px solid #c8102e; border-radius: 10px; background: #ffffff; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04); }
+    .slw-open-topic-page { display: none !important; }
+    @media print { .fs-topbar { display: none; } body { background: #fff; } .fs-container { border: 0; box-shadow: none; margin: 0; padding: 12px; } }
+  </style>
+</head>
+<body>
+  <header class="fs-topbar">
+    <div>
+      <div style="font-size:18px;font-weight:700;line-height:1.2;">${this.esc(title)}</div>
+      <div style="font-size:12.5px;opacity:0.92;">${this.esc(subtitle || 'KV Institute of Management and Information Studies · EduNova AI')}</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button onclick="window.print()" style="background:#ffffff;color:#0f172a;border:0;border-radius:8px;padding:6px 14px;font-size:12.5px;font-weight:600;cursor:pointer;">Print / Save PDF</button>
+      <button onclick="window.close()" style="background:#0f172a;color:#ffffff;border:0;border-radius:8px;padding:6px 14px;font-size:12.5px;font-weight:600;cursor:pointer;">Close Tab</button>
+    </div>
+  </header>
+  <main class="fs-container">${bodyHtml}</main>
+  <script>
+    document.querySelectorAll('[data-jump-target]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var el = document.getElementById(b.getAttribute('data-jump-target'));
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+    document.querySelectorAll('.slw-page-jump-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var el = document.getElementById('unitBookPage_' + b.getAttribute('data-page'));
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+    document.querySelectorAll('.slw-unit-jump-go').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var inp = document.getElementById(btn.getAttribute('data-in'));
+        if (inp) {
+          var el = document.getElementById('unitBookPage_' + inp.value);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+  ${'<'}/script>
+</body>
+</html>`;
+
+      let tabUrl = '';
+      try {
+        const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+        tabUrl = URL.createObjectURL(blob);
+      } catch (e) {}
+
+      let opened = false;
+      try {
+        if (tabUrl) {
+          const w = window.open(tabUrl, '_blank');
+          if (w && !w.closed) {
+            opened = true;
+            setTimeout(() => { try { URL.revokeObjectURL(tabUrl); } catch (e) {} }, 300000);
+          }
+        }
+        if (!opened) {
+          const w2 = window.open('', '_blank');
+          if (w2 && !w2.closed) {
+            w2.document.open();
+            w2.document.write(htmlDoc);
+            w2.document.close();
+            opened = true;
+          }
+        }
+      } catch (e) {}
+
+      if (opened) return true;
+
+      // Fallback: In-app 100vw x 100vh Fullscreen Overlay + Direct Next-Tab Link if pop-up blocked
+      let ov = document.getElementById('edunovaFsOverlay');
+      if (ov) ov.remove();
+      ov = document.createElement('div');
+      ov.id = 'edunovaFsOverlay';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:2000;background:#f3f4f6;overflow-y:auto;';
+      ov.innerHTML = `
+        <div style="background:#c8102e;color:#fff;padding:12px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:10;box-shadow:0 4px 14px rgba(15,23,42,0.18);">
+          <div>
+            <div style="font-size:17px;font-weight:700;">${this.esc(title)}</div>
+            <div style="font-size:12px;opacity:0.9;">${this.esc(subtitle || 'Full-Screen Reader')}</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            ${tabUrl ? `<a href="${tabUrl}" target="_blank" rel="noopener" style="background:#fff;color:#0f172a;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;text-decoration:none;">Open in New Tab ↗</a>` : ''}
+            <button type="button" id="fsOvPrint" style="background:#fff;color:#0f172a;border:0;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;">Print / Save PDF</button>
+            <button type="button" id="fsOvClose" style="background:#0f172a;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;">Close Full Screen</button>
+          </div>
+        </div>
+        <div style="max-width:1120px;margin:22px auto 44px;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:24px 30px;">
+          ${bodyHtml}
+        </div>`;
+      document.body.appendChild(ov);
+      document.getElementById('fsOvPrint').onclick = () => window.print();
+      document.getElementById('fsOvClose').onclick = () => ov.remove();
+      ov.querySelectorAll('.slw-page-jump-btn').forEach((b) => (b.onclick = () => {
+        const el = ov.querySelector(`#unitBookPage_${b.dataset.page}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }));
+      ov.querySelectorAll('.slw-unit-jump-go').forEach((btn) => (btn.onclick = () => {
+        const inp = ov.querySelector(`#${btn.dataset.in}`);
+        if (inp) {
+          const el = ov.querySelector(`#unitBookPage_${inp.value}`);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }));
+      return true;
     },
   };
 
