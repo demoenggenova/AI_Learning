@@ -375,7 +375,7 @@
         { id: 'asgn-5', title: 'Streaming Log Analyzer with Python Generators', subjectCode: 'MCA201', professorName: 'Dr. Priya Sharma', dueDate: '2026-12-11', maxMarks: 15, instructions: 'Parse 100k synthetic server log lines using yield pipelines.', submissionStatus: 'Pending' },
       ],
       aiConfig: {
-        llmModel: 'EduNova Academic-LLM 4.2 (Simulated Config)',
+        llmModel: 'EduNova AI Academic-LLM 4.2 (Simulated Config)',
         embeddingModel: 'EduEmbed-Academic-v3 (1536-dim Mock)',
         vectorDatabase: 'AcademicVectorStore (Tenant-Isolated)',
         ragChunkSize: 800,

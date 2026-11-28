@@ -211,10 +211,12 @@
       },
 
       loginRole: 'student', // 'student' | 'professor' | 'admin'
-        loginStep: 1, // 1 = credentials, 2 = role verification (faculty/admin)
+      loginStep: 1, // 1 = credentials, 2 = role verification (faculty/admin)
+      showAdminLogin: false, // Hidden for now; toggle true later to re-enable Admin login UI
+      showInstantDemoAccess: false, // Hidden for now; toggle true later to re-enable bottom quick-access cards
 
-          renderLogin(root) {
-        const role = this.loginRole || 'student';
+      renderLogin(root) {
+        const role = !this.showAdminLogin && this.loginRole === 'admin' ? 'student' : (this.loginRole || 'student');
         const step = this.loginStep || 1;
 
         const defaultId =
@@ -223,231 +225,213 @@
           role === 'admin' ? 'Admin@123' : role === 'professor' ? 'Professor@123' : 'Student@123';
 
         root.innerHTML = `
-        <div class="min-vh-100 d-flex flex-column">
-          <header class="bg-white border-bottom py-3">
-            <div class="student-container px-3 px-lg-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
-              <div class="d-flex align-items-center gap-2.5">
-                <div class="kpi-icon bg-navy-hero"><i class="bi bi-stars text-info"></i></div>
-                <div>
-                  <div class="fw-bold fs-5 font-display lh-1">EduNova AI</div>
-                  <small class="text-muted">AI-Powered Academic Course Content Delivery & Intelligent Learning Platform</small>
+        <div class="login-split-shell">
+          <!-- Left Charcoal & Crimson Brand Panel (Zero Watermark) -->
+          <section class="login-left-pane">
+            <div class="login-left-block">
+              <div class="d-flex align-items-center gap-3 mb-2">
+                <img src="assets/img/enova-mark.png" alt="ENOVA Logo" class="login-brand-mark">
+                <div class="lh-sm">
+                  <div class="fw-bold font-display text-white" style="font-size:clamp(1.25rem, 2.4vh, 1.6rem);letter-spacing:-0.02em;">EduNova AI</div>
+                  <div class="text-white-50" style="font-size:clamp(0.72rem, 1.3vh, 0.82rem);">Intelligent Learning &amp; Academic Content Creation</div>
                 </div>
               </div>
-              <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">
-                <i class="bi bi-building me-1"></i>ABC University · Enterprise SaaS Demo
-              </span>
+              <p class="mb-0" style="color:#d1d5db;font-size:clamp(0.82rem, 1.48vh, 0.94rem);line-height:1.4;">
+                One intelligent platform for academic excellence, teaching and institutional management.
+              </p>
             </div>
-          </header>
 
-          <main class="student-container px-3 px-lg-4 py-4 py-lg-5 flex-grow-1 w-100">
-            <div class="row g-4 align-items-start mb-4">
-              <!-- Left Hero & Role Credential Reference -->
-              <div class="col-lg-6 vstack gap-3">
-                <div class="saas-card bg-navy-hero p-4 p-sm-5 border-0">
-                  <span class="badge bg-white bg-opacity-10 text-info mb-3 px-3 py-2 rounded-pill"><i class="bi bi-stars me-1"></i>Welcome to ABC University Academic Cloud</span>
-                  <h2 class="fw-bold mb-3">Intelligent Course Authoring, Governance & Personalized Learning</h2>
-                  <p class="opacity-75 small mb-4">Role-tailored authentication for Students, Faculty & Institutional Administrators — supporting Campus SSO, 2-step governance verification, and simulated WebAuthn biometrics.</p>
-                  <div class="row border-top border-white border-opacity-10 pt-3 text-center">
-                    <div class="col-4"><div class="fs-4 fw-bold">12</div><small class="opacity-75">Programmes</small></div>
-                    <div class="col-4"><div class="fs-4 fw-bold">186</div><small class="opacity-75">Subjects</small></div>
-                    <div class="col-4"><div class="fs-4 fw-bold">4,850</div><small class="opacity-75">Scholars</small></div>
+            <div class="login-hero-wrap">
+              <div class="login-hero-art-box">
+                <img src="assets/img/edunova-cap-hero.png" alt="EduNova AI Intelligent Learning Platform" class="login-hero-art-img">
+              </div>
+            </div>
+
+            <div class="login-feature-grid">
+              <div class="login-feature-item">
+                <span class="login-feature-icon"><i class="bi bi-cpu"></i></span>
+                <span>AI-Powered Learning</span>
+              </div>
+              <div class="login-feature-item">
+                <span class="login-feature-icon"><i class="bi bi-file-earmark-richtext"></i></span>
+                <span>Digital Content &amp; Resources</span>
+              </div>
+              <div class="login-feature-item">
+                <span class="login-feature-icon"><i class="bi bi-clipboard2-check"></i></span>
+                <span>Assessments &amp; Evaluation</span>
+              </div>
+              <div class="login-feature-item">
+                <span class="login-feature-icon"><i class="bi bi-bar-chart-line"></i></span>
+                <span>Learning Analytics &amp; Insights</span>
+              </div>
+              <div class="login-feature-item centered-span">
+                <span class="login-feature-icon"><i class="bi bi-mortarboard"></i></span>
+                <span>Academic Management</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Right Sign-In Panel (KV Institute + Auth Card, Zero Watermark) -->
+          <section class="login-right-pane">
+            <!-- Subtle Geometric Background Accent (No Sparkle Watermark) -->
+            <svg class="login-right-pattern" viewBox="0 0 700 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <g fill="none" stroke="#d1d5db" stroke-width="1">
+                <circle cx="0" cy="210" r="145" stroke-opacity="0.55"/>
+                <circle cx="0" cy="210" r="220" stroke-opacity="0.35"/>
+                <circle cx="700" cy="175" r="130" stroke-opacity="0.5"/>
+                <circle cx="700" cy="175" r="215" stroke-opacity="0.32"/>
+                <line x1="0" y1="210" x2="170" y2="115" stroke="#c8102e" stroke-opacity="0.18"/>
+                <line x1="0" y1="210" x2="180" y2="275" stroke="#c8102e" stroke-opacity="0.16"/>
+                <line x1="700" y1="175" x2="525" y2="90" stroke-opacity="0.4"/>
+              </g>
+              <g fill="#c8102e" fill-opacity="0.22">
+                <circle cx="76" cy="167" r="3"/><circle cx="110" cy="252" r="2.5"/>
+              </g>
+            </svg>
+
+            <div class="login-right-center">
+              <!-- Institution Crest & Heading -->
+              <div class="login-inst-header">
+                <div class="d-flex align-items-center justify-content-center gap-2.5 mb-1">
+                  <img src="assets/img/kvim-logo.png" alt="KVIM Business School Logo" class="login-kvim-logo">
+                  <div class="text-start">
+                    <div class="login-inst-title font-display">KV Institute of Management<br>and Information Studies</div>
                   </div>
                 </div>
-
-                <div class="saas-card p-3 p-sm-4">
-                  <div class="fw-bold small text-uppercase text-muted mb-2.5"><i class="bi bi-info-circle text-primary me-1"></i>Demo Credentials (Click to Switch & Autofill)</div>
-                  <div class="row g-2 small">
-                    <div class="col-sm-4"><button class="btn btn-light border w-100 text-start p-2.5 fill-cred ${role === 'student' ? 'border-primary' : ''}" data-role="student" data-e="student@demo.edu" data-p="Student@123"><div class="fw-bold text-success">Student</div><div class="font-monospace text-truncate" style="font-size:11px;">student@demo.edu</div><div class="font-monospace text-muted" style="font-size:11px;">Student@123</div></button></div>
-                    <div class="col-sm-4"><button class="btn btn-light border w-100 text-start p-2.5 fill-cred ${role === 'professor' ? 'border-primary' : ''}" data-role="professor" data-e="professor@demo.edu" data-p="Professor@123"><div class="fw-bold text-primary">Faculty</div><div class="font-monospace text-truncate" style="font-size:11px;">professor@demo.edu</div><div class="font-monospace text-muted" style="font-size:11px;">Professor@123</div></button></div>
-                    <div class="col-sm-4"><button class="btn btn-light border w-100 text-start p-2.5 fill-cred ${role === 'admin' ? 'border-primary' : ''}" data-role="admin" data-e="admin@demo.edu" data-p="Admin@123"><div class="fw-bold" style="color:var(--navy-900);">Admin</div><div class="font-monospace text-truncate" style="font-size:11px;">admin@demo.edu</div><div class="font-monospace text-muted" style="font-size:11px;">Admin@123</div></button></div>
-                  </div>
-                </div>
+                <div class="text-muted fw-medium" style="font-size:clamp(0.72rem, 1.3vh, 0.82rem);">An Autonomous Institution, Coimbatore</div>
               </div>
 
-              <!-- Right Role-Aware Sign-In Process -->
-              <div class="col-lg-6">
-                <div class="saas-card p-4 p-sm-5">
-                  <div class="d-flex justify-content-between align-items-center mb-3">
+              <!-- Centered White Auth Card -->
+              <div class="login-auth-card">
+                <div class="text-center mb-2">
+                  <h4 class="fw-bold font-display mb-0" style="color:#111827;font-size:clamp(1.12rem, 2.1vh, 1.35rem);">Welcome Back!</h4>
+                  <p class="text-muted mb-0" style="font-size:0.82rem;">Sign in to access your academic workspace.</p>
+                </div>
+
+                <!-- Role Selector Tabs (Admin temporarily hidden via showAdminLogin) -->
+                <div class="login-role-pills mb-2">
+                  <button type="button" class="login-role-pill ${role === 'student' ? 'active' : ''} login-role-tab" data-role="student">
+                    <span>Student</span>
+                  </button>
+                  <button type="button" class="login-role-pill ${role === 'professor' ? 'active' : ''} login-role-tab" data-role="professor">
+                    <span>Faculty</span>
+                  </button>
+                  ${this.showAdminLogin ? `
+                    <button type="button" class="login-role-pill ${role === 'admin' ? 'active' : ''} login-role-tab" data-role="admin">
+                      <span>Admin</span>
+                    </button>` : ''}
+                </div>
+
+                ${role === 'student' ? `
+                  <!-- STUDENT LOGIN (Preserved Clean Flow) -->
+                  <form id="loginForm" class="vstack gap-2">
                     <div>
-                      <h4 class="fw-bold mb-0">Sign in to EduNova AI</h4>
-                      <small class="text-muted">Select your portal role to begin authentication</small>
+                      <label class="form-label small fw-semibold mb-1 text-dark">Student Email / Register Number</label>
+                      <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-envelope"></i></span>
+                        <input type="text" class="form-control border-start-0 ps-1" id="loginUser" value="${defaultId}" required>
+                      </div>
                     </div>
-                    ${S.badgeHtml('Demo Mode')}
-                  </div>
-
-                  <!-- Role Selector Tabs -->
-                  <div class="segmented-nav w-100 mb-4">
-                    <button type="button" class="segmented-btn flex-grow-1 justify-content-center ${role === 'student' ? 'active' : ''} login-role-tab" data-role="student">
-                      <i class="bi bi-person"></i><span>Student</span>
+                    <div>
+                      <label class="form-label small fw-semibold mb-1 text-dark">Password</label>
+                      <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-lock"></i></span>
+                        <input type="password" class="form-control border-start-0 border-end-0 ps-1" id="loginPass" value="${defaultPass}" required>
+                        <button class="btn bg-white border border-start-0 text-muted" type="button" id="togglePass" aria-label="Toggle Password Visibility"><i class="bi bi-eye-slash"></i></button>
+                      </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center small my-1">
+                      <label class="form-check-label text-dark"><input type="checkbox" class="form-check-input me-1" checked>Remember Me</label>
+                      <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-medium" id="forgotBtn">Forgot Password?</button>
+                    </div>
+                    <div class="alert alert-danger py-2 small d-none mb-0" id="loginErr"></div>
+                    <button type="submit" class="btn login-submit-btn w-100 d-flex align-items-center justify-content-center gap-2">
+                      <span>Sign In as Student</span>
+                      <i class="bi bi-arrow-right"></i>
                     </button>
-                    <button type="button" class="segmented-btn flex-grow-1 justify-content-center ${role === 'professor' ? 'active' : ''} login-role-tab" data-role="professor">
-                      <i class="bi bi-mortarboard"></i><span>Faculty</span>
-                    </button>
-                    <button type="button" class="segmented-btn flex-grow-1 justify-content-center ${role === 'admin' ? 'active' : ''} login-role-tab" data-role="admin">
-                      <i class="bi bi-shield-lock"></i><span>Admin</span>
-                    </button>
+                  </form>
+                ` : role === 'professor' ? (step === 1 ? `
+                  <!-- FACULTY LOGIN STEP 1 -->
+                  <div class="d-flex justify-content-between align-items-center small mb-2 px-3 py-1 rounded-3 bg-primary-subtle text-primary fw-semibold">
+                    <span><i class="bi bi-mortarboard me-1"></i>Faculty Authentication · Step 1 of 2</span>
+                    <span>KV Institute</span>
                   </div>
-
-                  ${role === 'student' ? `
-                    <!-- STUDENT LOGIN (Preserved Clean Flow) -->
-                    <form id="loginForm" class="vstack gap-3">
-                      <div>
-                        <label class="form-label small fw-semibold">Student Email / Roll Number</label>
-                        <div class="input-group"><span class="input-group-text"><i class="bi bi-envelope"></i></span><input type="text" class="form-control" id="loginUser" value="${defaultId}" required></div>
-                      </div>
-                      <div>
-                        <label class="form-label small fw-semibold">Password</label>
-                        <div class="input-group">
-                          <span class="input-group-text"><i class="bi bi-lock"></i></span>
-                          <input type="password" class="form-control" id="loginPass" value="${defaultPass}" required>
-                          <button class="btn btn-outline-secondary" type="button" id="togglePass"><i class="bi bi-eye"></i></button>
-                        </div>
-                      </div>
-                      <div class="d-flex justify-content-between align-items-center small">
-                        <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" checked>Remember Me</label>
-                        <button type="button" class="btn btn-link btn-sm p-0" id="forgotBtn">Forgot Password?</button>
-                      </div>
-                      <div class="alert alert-danger py-2 small d-none mb-0" id="loginErr"></div>
-                      <button type="submit" class="btn btn-success py-2.5 fw-semibold">Sign In as Student <i class="bi bi-arrow-right ms-1"></i></button>
-                    </form>
-                  ` : role === 'professor' ? (step === 1 ? `
-                    <!-- REDESIGNED FACULTY LOGIN STEP 1: Clean Credentials (No Department Selection) -->
-                    <div class="d-flex justify-content-between align-items-center small mb-3 px-3 py-2 rounded-3 bg-primary-subtle text-primary fw-semibold">
-                      <span><i class="bi bi-mortarboard me-1"></i>Faculty Authentication · Step 1 of 2</span>
-                      <span>ABC University</span>
-                    </div>
-                    <form id="facultyStep1Form" class="vstack gap-3">
-                      <div>
-                        <label class="form-label small fw-semibold">Faculty Email / Staff ID</label>
-                        <div class="input-group"><span class="input-group-text"><i class="bi bi-person-badge"></i></span><input type="text" class="form-control" id="loginUser" value="${defaultId}" required></div>
-                      </div>
-                      <div>
-                        <label class="form-label small fw-semibold">Password</label>
-                        <div class="input-group">
-                          <span class="input-group-text"><i class="bi bi-lock"></i></span>
-                          <input type="password" class="form-control" id="loginPass" value="${defaultPass}" required>
-                          <button class="btn btn-outline-secondary" type="button" id="togglePass"><i class="bi bi-eye"></i></button>
-                        </div>
-                      </div>
-                      <div class="d-flex justify-content-between align-items-center small">
-                        <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" checked>Remember Me</label>
-                        <button type="button" class="btn btn-link btn-sm p-0" id="forgotBtn">Forgot Password?</button>
-                      </div>
-                      <div class="alert alert-danger py-2 small d-none mb-0" id="loginErr"></div>
-                      <button type="submit" class="btn btn-primary py-2.5 fw-semibold">Continue to MFA Verification <i class="bi bi-arrow-right ms-1"></i></button>
-                      <button type="button" class="btn btn-outline-primary btn-sm py-2" id="facSsoBtn"><i class="bi bi-building-check me-1"></i>Sign in via Campus SSO (Demo)</button>
-                    </form>
-                  ` : `
-                    <!-- REDESIGNED FACULTY LOGIN STEP 2: Workspace & Verification -->
-                    <div class="d-flex justify-content-between align-items-center small mb-3 px-3 py-2 rounded-3 bg-primary-subtle text-primary fw-semibold">
-                      <span><i class="bi bi-shield-check me-1"></i>Faculty Verification · Step 2 of 2</span>
-                      <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="stepBackBtn">← Change Account</button>
-                    </div>
-                    <div class="border rounded-3 p-3 bg-light mb-3 small">
-                      <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                          <div class="fw-bold">Dr. Priya Sharma <span class="badge bg-primary-subtle text-primary ms-1">FAC-1042</span></div>
-                          <div class="text-muted">Computer Science · 5 Allocated Subjects · AI Curriculum Lead</div>
-                        </div>
-                        <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                  <form id="facultyStep1Form" class="vstack gap-2">
+                    <div>
+                      <label class="form-label small fw-semibold mb-1 text-dark">Faculty Email / Staff ID</label>
+                      <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-person-badge"></i></span>
+                        <input type="text" class="form-control border-start-0 ps-1" id="loginUser" value="${defaultId}" required>
                       </div>
                     </div>
-                    <form id="facultyStep2Form" class="vstack gap-3">
-                      <div>
-                        <label class="form-label small fw-semibold">Faculty Verification Code (Demo OTP: <code>482910</code>)</label>
-                        <div class="input-group"><span class="input-group-text"><i class="bi bi-key"></i></span><input type="text" class="form-control font-monospace" id="facOtp" value="482910" required></div>
+                    <div>
+                      <label class="form-label small fw-semibold mb-1 text-dark">Password</label>
+                      <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-lock"></i></span>
+                        <input type="password" class="form-control border-start-0 border-end-0 ps-1" id="loginPass" value="${defaultPass}" required>
+                        <button class="btn bg-white border border-start-0 text-muted" type="button" id="togglePass" aria-label="Toggle Password Visibility"><i class="bi bi-eye-slash"></i></button>
                       </div>
-                      <div class="alert alert-danger py-2 small d-none mb-0" id="loginErr"></div>
-                      <button type="submit" class="btn btn-primary py-2.5 fw-semibold">Verify & Enter Faculty Studio <i class="bi bi-arrow-right ms-1"></i></button>
-                    </form>
-                  `) : (step === 1 ? `
-                    <!-- REDESIGNED ADMIN LOGIN STEP 1: Institutional Governance Credentials -->
-                    <div class="d-flex justify-content-between align-items-center small mb-3 px-3 py-2 rounded-3 bg-light border fw-semibold" style="color:var(--navy-900);">
-                      <span><i class="bi bi-shield-lock me-1 text-primary"></i>Administrator Security · Step 1 of 2</span>
-                      <span>Governance Auth</span>
                     </div>
-                    <form id="adminStep1Form" class="vstack gap-3">
-                      <div>
-                        <label class="form-label small fw-semibold">Governance Scope</label>
-                        <select class="form-select form-select-sm" id="adminScope">
-                          <option>University-Wide ERP & Academic Governance</option>
-                          <option>Content Governance & AI Configuration</option>
-                          <option>NOVAPORTAL Integration Operations</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label class="form-label small fw-semibold">Administrator Email / Admin ID</label>
-                        <div class="input-group"><span class="input-group-text"><i class="bi bi-shield-check"></i></span><input type="text" class="form-control" id="loginUser" value="${defaultId}" required></div>
-                      </div>
-                      <div>
-                        <label class="form-label small fw-semibold">Password</label>
-                        <div class="input-group">
-                          <span class="input-group-text"><i class="bi bi-lock"></i></span>
-                          <input type="password" class="form-control" id="loginPass" value="${defaultPass}" required>
-                          <button class="btn btn-outline-secondary" type="button" id="togglePass"><i class="bi bi-eye"></i></button>
-                        </div>
-                      </div>
-                      <div class="d-flex justify-content-between align-items-center small">
-                        <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" checked>Remember Me</label>
-                        <button type="button" class="btn btn-link btn-sm p-0" id="forgotBtn">Forgot Password?</button>
-                      </div>
-                      <div class="alert alert-danger py-2 small d-none mb-0" id="loginErr"></div>
-                      <button type="submit" class="btn btn-navy py-2.5">Verify Admin Credentials <i class="bi bi-arrow-right ms-1"></i></button>
-                    </form>
-                  ` : `
-                    <!-- REDESIGNED ADMIN LOGIN STEP 2: 2FA / Security Key Check -->
-                    <div class="d-flex justify-content-between align-items-center small mb-3 px-3 py-2 rounded-3 bg-light border fw-semibold" style="color:var(--navy-900);">
-                      <span><i class="bi bi-key me-1 text-primary"></i>2-Factor Security Verification · Step 2 of 2</span>
-                      <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="stepBackBtn">← Back</button>
+                    <div class="d-flex justify-content-between align-items-center small my-1">
+                      <label class="form-check-label text-dark"><input type="checkbox" class="form-check-input me-1" checked>Remember Me</label>
+                      <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-medium" id="forgotBtn">Forgot Password?</button>
                     </div>
-                    <div class="border rounded-3 p-3 bg-light mb-3 small">
-                      <div class="fw-bold">Dr. Anand Krishnan <span class="badge bg-primary-subtle text-primary ms-1">ADM-001</span></div>
-                      <div class="text-muted">Scope: University-Wide ERP, Content Governance & NOVAPORTAL</div>
-                    </div>
-                    <form id="adminStep2Form" class="vstack gap-3">
-                      <div>
-                        <label class="form-label small fw-semibold">Authenticator 2FA Code (Demo Code: <code>640128</code>)</label>
-                        <div class="input-group"><span class="input-group-text"><i class="bi bi-shield-check"></i></span><input type="text" class="form-control font-monospace" id="admin2fa" value="640128" required></div>
-                      </div>
-                      <div class="alert alert-danger py-2 small d-none mb-0" id="loginErr"></div>
-                      <button type="submit" class="btn btn-navy py-2.5">Authorize & Enter Admin Control Center <i class="bi bi-arrow-right ms-1"></i></button>
-                    </form>
-                  `)}
-
-                  <hr class="my-4">
-                  <div class="text-center small text-muted mb-2">Biometric / Passkey Login (Illustrative Frontend Demo)</div>
-                  <div class="row g-2">
-                    <div class="col-6"><button class="btn btn-outline-secondary btn-sm w-100 py-2 bio-btn" data-mode="fingerprint"><i class="bi bi-fingerprint text-primary me-1"></i>Fingerprint Login</button></div>
-                    <div class="col-6"><button class="btn btn-outline-secondary btn-sm w-100 py-2 bio-btn" data-mode="face"><i class="bi bi-person-bounding-box text-primary me-1"></i>Face Recognition</button></div>
+                    <div class="alert alert-danger py-2 small d-none mb-0" id="loginErr"></div>
+                    <button type="submit" class="btn login-submit-btn w-100 d-flex align-items-center justify-content-center gap-2">
+                      <span>Continue to MFA Verification</span>
+                      <i class="bi bi-arrow-right"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-primary btn-sm py-1 rounded-3" id="facSsoBtn"><i class="bi bi-building-check me-1"></i>Sign in via Campus SSO (Demo)</button>
+                  </form>
+                ` : `
+                  <!-- FACULTY LOGIN STEP 2 -->
+                  <div class="d-flex justify-content-between align-items-center small mb-2.5 px-3 py-2 rounded-3 bg-primary-subtle text-primary fw-semibold">
+                    <span><i class="bi bi-shield-check me-1"></i>Faculty Verification · Step 2 of 2</span>
+                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="stepBackBtn">← Change Account</button>
                   </div>
-                  <p class="text-center text-muted mt-2 mb-0" style="font-size:11px;">Actual biometric verification requires device-supported WebAuthn/passkeys and backend authentication.</p>
+                  <div class="border rounded-3 p-2.5 bg-light mb-2.5 small">
+                    <div class="d-flex justify-content-between align-items-center">
+                      <div>
+                        <div class="fw-bold">Dr. Priya Sharma <span class="badge bg-primary-subtle text-primary ms-1">FAC-1042</span></div>
+                        <div class="text-muted">Computer Science · 5 Allocated Subjects</div>
+                      </div>
+                      <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                    </div>
+                  </div>
+                  <form id="facultyStep2Form" class="vstack gap-2.5">
+                    <div>
+                      <label class="form-label small fw-semibold mb-1">Faculty Verification Code (Demo OTP: <code>482910</code>)</label>
+                      <div class="input-group"><span class="input-group-text"><i class="bi bi-key"></i></span><input type="text" class="form-control font-monospace" id="facOtp" value="482910" required></div>
+                    </div>
+                    <div class="alert alert-danger py-2 small d-none mb-0" id="loginErr"></div>
+                    <button type="submit" class="btn login-submit-btn w-100">Verify &amp; Enter Faculty Portal <i class="bi bi-arrow-right ms-1"></i></button>
+                  </form>
+                `) : (step === 1 ? `
+                  <!-- ADMIN LOGIN STEP 1 (Re-enable via showAdminLogin: true) -->
+                  <form id="adminStep1Form" class="vstack gap-2.5">
+                    <div><label class="form-label small fw-semibold">Administrator Email</label><input type="text" class="form-control" id="loginUser" value="${defaultId}" required></div>
+                    <div><label class="form-label small fw-semibold">Password</label><input type="password" class="form-control" id="loginPass" value="${defaultPass}" required></div>
+                    <div class="alert alert-danger py-2 small d-none mb-0" id="loginErr"></div>
+                    <button type="submit" class="btn login-submit-btn w-100">Verify Admin Credentials</button>
+                  </form>` : `
+                  <form id="adminStep2Form" class="vstack gap-2.5">
+                    <div><label class="form-label small fw-semibold">Authenticator 2FA Code (<code>640128</code>)</label><input type="text" class="form-control font-monospace" id="admin2fa" value="640128" required></div>
+                    <div class="alert alert-danger py-2 small d-none mb-0" id="loginErr"></div>
+                    <button type="submit" class="btn login-submit-btn w-100">Authorize &amp; Enter Admin Control Center</button>
+                  </form>`)}
+
+                <div class="login-divider">Or sign in with</div>
+                <div class="row g-2">
+                  <div class="col-6"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-2 rounded-3 bio-btn" data-mode="fingerprint"><i class="bi bi-fingerprint me-1"></i>Fingerprint</button></div>
+                  <div class="col-6"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-2 rounded-3 bio-btn" data-mode="face"><i class="bi bi-person-bounding-box me-1"></i>Face Recognition</button></div>
                 </div>
               </div>
             </div>
 
-            <!-- Instant Role-Based Demo Access Cards -->
-            <div class="mb-3"><h5 class="fw-bold mb-1">Instant Role-Based Demo Access</h5><p class="text-muted small mb-0">Launch any portal directly for demonstrations, or use the 2-step Faculty/Admin sign-in above.</p></div>
-            <div class="row g-3">
-              <div class="col-md-4"><div class="saas-card saas-card-hover p-4 h-100 d-flex flex-column justify-content-between">
-                <div><div class="kpi-icon bg-navy-hero mb-3"><i class="bi bi-shield-check text-info"></i></div><h5 class="fw-bold">Administrator</h5><p class="small text-muted">Manage institution, academic structure, faculty, students, courses, AI configuration and reports.</p></div>
-                <div class="d-flex gap-2">
-                  <button class="btn btn-navy btn-compact-action flex-grow-1 role-card-btn" data-role="admin">Quick Demo Login →</button>
-                  <button class="btn btn-outline-secondary btn-compact-action px-3 role-flow-btn" data-role="admin" title="Open 2-Step Admin Flow">2FA Flow</button>
-                </div>
-              </div></div>
-              <div class="col-md-4"><div class="saas-card saas-card-hover p-4 h-100 d-flex flex-column justify-content-between">
-                <div><div class="kpi-icon bg-primary text-white mb-3"><i class="bi bi-mortarboard"></i></div><h5 class="fw-bold">Professor / Faculty</h5><p class="small text-muted">Manage allocated subjects, generate AI course content, customize teaching materials and monitor student learning.</p></div>
-                <div class="d-flex gap-2">
-                  <button class="btn btn-primary btn-compact-action flex-grow-1 role-card-btn" data-role="professor">Quick Demo Login →</button>
-                  <button class="btn btn-outline-primary btn-compact-action px-3 role-flow-btn" data-role="professor" title="Open Campus SSO Flow">SSO Flow</button>
-                </div>
-              </div></div>
-              <div class="col-md-4"><div class="saas-card saas-card-hover p-4 h-100 d-flex flex-column justify-content-between">
-                <div><div class="kpi-icon bg-success text-white mb-3"><i class="bi bi-person"></i></div><h5 class="fw-bold">Student</h5><p class="small text-muted">Access assigned courses, study materials, AI Tutor, assessments and personalized learning.</p></div>
-                <button class="btn btn-success btn-compact-action w-100 role-card-btn" data-role="student">Login as Student →</button>
-              </div></div>
-            </div>
-          </main>
+            ${this.showInstantDemoAccess ? `
+              <!-- Instant Role-Based Demo Access Cards (Hidden via showInstantDemoAccess: false) -->
+              <div class="row g-3 mt-3"></div>` : ''}
+          </section>
         </div>`;
 
         root.querySelectorAll('.login-role-tab, .role-flow-btn').forEach((b) => (b.onclick = () => {
@@ -466,7 +450,10 @@
         if (togglePass) {
           togglePass.onclick = () => {
             const inp = document.getElementById('loginPass');
-            inp.type = inp.type === 'password' ? 'text' : 'password';
+            const isHidden = inp.type === 'password';
+            inp.type = isHidden ? 'text' : 'password';
+            const icon = togglePass.querySelector('i');
+            if (icon) icon.className = isHidden ? 'bi bi-eye' : 'bi bi-eye-slash';
           };
         }
 
@@ -517,7 +504,7 @@
           facSso.onclick = () => {
             this.loginStep = 2;
             this.renderLogin(root);
-            S.toast('ABC Faculty SSO Verified (Demo)', 'Complete Step 2 to enter Faculty Studio.', 'info');
+            S.toast('KV Institute SSO Verified (Demo)', 'Complete Step 2 to enter Faculty Portal.', 'info');
           };
         }
 
@@ -602,7 +589,7 @@
           S.openModal(mode === 'fingerprint' ? 'Fingerprint Login (Demo)' : 'Face Recognition (Demo)', 'Illustrative Biometric Modal', `
           <div class="alert alert-warning small"><strong>Notice:</strong> Actual biometric verification requires device-supported WebAuthn/passkeys and backend verification.</div>
           <select class="form-select form-select-sm mb-3" id="bioRole">
-            <option value="admin" ${role === 'admin' ? 'selected' : ''}>Administrator (admin@demo.edu)</option>
+            ${this.showAdminLogin ? `<option value="admin" ${role === 'admin' ? 'selected' : ''}>Administrator (admin@demo.edu)</option>` : ''}
             <option value="professor" ${role === 'professor' ? 'selected' : ''}>Professor — Dr. Priya Sharma</option>
             <option value="student" ${role === 'student' ? 'selected' : ''}>Student — Arun Kumar</option>
           </select>
@@ -642,13 +629,12 @@
               <div class="student-container px-3 px-lg-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
                 <div class="d-flex align-items-center gap-3">
                   <div class="d-flex align-items-center gap-2.5 cursor-pointer" id="studBrandHome" title="Return to Dashboard">
-                    <div class="kpi-icon bg-navy-hero" style="width:36px;height:36px;font-size:1rem;"><i class="bi bi-stars text-info"></i></div>
+                    <span class="enova-logo-wrap"><img src="assets/img/enova-logo.png" alt="ENOVA" class="enova-logo-img-sm"></span>
                     <div class="lh-sm">
                       <div class="fw-bold font-display d-flex align-items-center gap-2" style="font-size:0.95rem;">
-                        <span>EduNova AI</span>
                         <span class="badge bg-primary-subtle text-primary" style="font-size:10px;">Student Portal</span>
                       </div>
-                      <div class="text-muted" style="font-size:11px;">ABC University · AY 2026–2027</div>
+                      <div class="text-muted" style="font-size:11px;">KV Institute of Management and Information Studies · AY 2026–2027</div>
                     </div>
                   </div>
                   ${(isCourseView || isTopicView) && activeCourse ? `
@@ -731,13 +717,12 @@
                 <div class="student-container px-3 px-lg-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
                   <div class="d-flex align-items-center gap-3">
                     <div class="d-flex align-items-center gap-2.5 cursor-pointer" id="profBrandHome" title="Return to Faculty Dashboard">
-                      <div class="kpi-icon bg-navy-hero" style="width:36px;height:36px;font-size:1rem;"><i class="bi bi-stars text-info"></i></div>
+                      <span class="enova-logo-wrap"><img src="assets/img/enova-logo.png" alt="ENOVA" class="enova-logo-img-sm"></span>
                       <div class="lh-sm">
                         <div class="fw-bold font-display d-flex align-items-center gap-2" style="font-size:0.95rem;">
-                          <span>EduNova AI</span>
                           <span class="badge bg-primary-subtle text-primary" style="font-size:10px;">Faculty Portal</span>
                         </div>
-                        <div class="text-muted" style="font-size:11px;">ABC University · ${S.esc(S.state.activeAcademicYear || 'AY 2026–2027')}</div>
+                        <div class="text-muted" style="font-size:11px;">KV Institute of Management and Information Studies · ${S.esc(S.state.activeAcademicYear || 'AY 2026–2027')}</div>
                       </div>
                     </div>
                     ${(isMat || isAsmt || isSyl) && activeCrs ? `
