@@ -9,12 +9,29 @@
       this.render();
     },
 
-    loginAs(role) {
-      S.state.currentUser = S.DEMO_USERS[role];
+    loginAs(role, matchedStudent = null) {
+      if (role === 'student' && matchedStudent) {
+        const parts = String(matchedStudent.name || 'S').trim().split(/\s+/);
+        const initials = parts.length >= 2 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : parts[0].slice(0, 2).toUpperCase();
+        S.state.currentUser = {
+          id: matchedStudent.id,
+          role: 'student',
+          name: matchedStudent.name,
+          email: matchedStudent.email || `${matchedStudent.studentId}@kvimis.edu`,
+          staffOrStudentId: matchedStudent.studentId,
+          title: `MBA Scholar · Batch ${matchedStudent.batch || '2025'}`,
+          department: matchedStudent.departmentName || 'Management Studies',
+          programme: matchedStudent.programmeCode || 'MBA',
+          semester: matchedStudent.semester || 2,
+          initials,
+        };
+      } else {
+        S.state.currentUser = S.DEMO_USERS[role];
+      }
       S.save();
       this.activePage = 'dashboard';
       this.activeTab = null;
-      S.toast(`Signed in as ${role.toUpperCase()}`, 'Frontend demo session initialized.');
+      S.toast(`Signed in as ${S.state.currentUser.name}`, `${role === 'professor' ? 'Faculty' : role.toUpperCase()} portal session initialized.`);
       this.render();
     },
 
@@ -392,8 +409,8 @@
                   <div class="border rounded-3 p-2.5 bg-light mb-2.5 small">
                     <div class="d-flex justify-content-between align-items-center">
                       <div>
-                        <div class="fw-bold">Dr. Priya Sharma <span class="badge bg-primary-subtle text-primary ms-1">FAC-1042</span></div>
-                        <div class="text-muted">Computer Science · 5 Allocated Subjects</div>
+                        <div class="fw-bold">Mrs. GOKILAPRIYA K <span class="badge bg-primary-subtle text-primary ms-1">FAC-1042</span></div>
+                        <div class="text-muted">MBA · Management Studies · 5 Allocated Subjects</div>
                       </div>
                       <i class="bi bi-check-circle-fill text-success fs-5"></i>
                     </div>
@@ -471,11 +488,14 @@
             e.preventDefault();
             const u = document.getElementById('loginUser').value.trim().toLowerCase();
             const p = document.getElementById('loginPass').value;
-            if ((u === 'student@demo.edu' || u === 'bca2025001') && p === 'Student@123') {
-              this.loginAs('student');
+            const matchedStu = (S.state.students || []).find(
+              (st) => st.studentId.toLowerCase() === u || (st.email && st.email.toLowerCase() === u)
+            );
+            if ((u === 'student@demo.edu' || matchedStu) && p === 'Student@123') {
+              this.loginAs('student', matchedStu || null);
             } else {
               const err = document.getElementById('loginErr');
-              err.textContent = 'Invalid Student credentials. Use student@demo.edu / Student@123.';
+              err.textContent = 'Invalid Student credentials. Use student@demo.edu (or Register No e.g. 711925631053) / Student@123.';
               err.classList.remove('d-none');
             }
           };
@@ -590,8 +610,8 @@
           <div class="alert alert-warning small"><strong>Notice:</strong> Actual biometric verification requires device-supported WebAuthn/passkeys and backend verification.</div>
           <select class="form-select form-select-sm mb-3" id="bioRole">
             ${this.showAdminLogin ? `<option value="admin" ${role === 'admin' ? 'selected' : ''}>Administrator (admin@demo.edu)</option>` : ''}
-            <option value="professor" ${role === 'professor' ? 'selected' : ''}>Professor — Dr. Priya Sharma</option>
-            <option value="student" ${role === 'student' ? 'selected' : ''}>Student — Arun Kumar</option>
+            <option value="professor" ${role === 'professor' ? 'selected' : ''}>Faculty — Mrs. GOKILAPRIYA K</option>
+            <option value="student" ${role === 'student' ? 'selected' : ''}>Student — PACKIYARAJ S (711925631053)</option>
           </select>
           <div id="bioState" class="border rounded-4 p-4 text-center bg-light mb-3">
             <i class="bi ${mode === 'fingerprint' ? 'bi-fingerprint' : 'bi-person-bounding-box'} fs-1 text-primary"></i>
@@ -629,29 +649,22 @@
               <div class="student-container px-3 px-lg-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
                 <div class="d-flex align-items-center gap-3">
                   <div class="d-flex align-items-center gap-2.5 cursor-pointer" id="studBrandHome" title="Return to Dashboard">
-                    <span class="enova-logo-wrap"><img src="assets/img/enova-logo.png" alt="ENOVA" class="enova-logo-img-sm"></span>
+                    <span class="enova-logo-wrap"><img src="assets/img/kvim-logo.png" alt="KVIM" class="enova-logo-img-sm"></span>
                     <div class="lh-sm">
-                      <div class="fw-bold font-display d-flex align-items-center gap-2" style="font-size:0.95rem;">
-                        <span class="badge bg-primary-subtle text-primary" style="font-size:10px;">Student Portal</span>
+                      <div class="fw-bold font-display" style="font-size:0.95rem;color:var(--accent-blue);">
+                        KV Institute of Management and Information Studies
                       </div>
-                      <div class="text-muted" style="font-size:11px;">KV Institute of Management and Information Studies · AY 2026–2027</div>
+                      <div class="text-muted" style="font-size:11px;">MBA Batch 2025 · AY 2026–2027</div>
                     </div>
                   </div>
-                  ${(isCourseView || isTopicView) && activeCourse ? `
-                    <nav class="d-none d-md-flex align-items-center gap-2 small text-muted border-start ps-3" aria-label="breadcrumb">
-                      <button class="btn btn-link btn-sm p-0 text-decoration-none lh-1" id="crumbDash">Dashboard</button>
-                      <span class="text-muted">›</span>
-                      <button class="btn btn-link btn-sm p-0 text-decoration-none lh-1 ${!isTopicView ? 'fw-semibold text-primary' : ''}" id="crumbCourse">${S.esc(activeCourse.subjectCode)} – ${S.esc(activeCourse.subjectName)}</button>
-                      ${isTopicView && activeTopicTitle ? `<span class="text-muted">›</span><strong class="text-primary lh-1">${S.esc(activeTopicTitle)}</strong>` : ''}
-                    </nav>` : ''}
                 </div>
 
                 <div class="d-flex align-items-center gap-2">
-                  <button class="btn btn-outline-secondary btn-sm" id="themeBtn" title="Toggle Dark / Light Mode"><i class="bi ${S.state.darkMode ? 'bi-sun text-warning' : 'bi-moon'}"></i></button>
-                  <button class="btn btn-outline-secondary btn-sm" id="helpBtn" title="Help"><i class="bi bi-question-circle"></i></button>
-                  <button class="btn btn-outline-secondary btn-sm position-relative" id="notifBtn" title="Notifications">
-                    <i class="bi bi-bell"></i>
-                    ${unread ? `<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:9px;">${unread}</span>` : ''}
+                  <button class="btn btn-header-red" id="themeBtn" title="Toggle Dark / Light Mode"><i class="bi ${S.state.darkMode ? 'bi-sun-fill text-warning' : 'bi-moon-fill'}"></i></button>
+                  <button class="btn btn-header-red" id="helpBtn" title="Help"><i class="bi bi-question-circle-fill"></i></button>
+                  <button class="btn btn-header-red position-relative" id="notifBtn" title="Notifications">
+                    <i class="bi bi-bell-fill"></i>
+                    ${unread ? `<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-dark text-white border border-white" style="font-size:9px;">${unread}</span>` : ''}
                   </button>
                   <button class="btn btn-light border btn-sm d-none d-sm-inline-flex align-items-center gap-2" id="studProfileBtn" title="Student Profile">
                     <span class="rounded-circle bg-navy-hero d-inline-flex align-items-center justify-content-center fw-bold" style="width:24px;height:24px;font-size:10px;">${u.initials}</span>
@@ -671,32 +684,62 @@
 
             <footer class="border-top bg-white py-3 mt-auto mb-2">
               <div class="student-container px-3 px-lg-4 student-footer-safe d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
-                <span><strong>EduNova AI</strong> · ABC University Academic Learning Platform</span>
-                <span>Academic Year 2026–2027 · Frontend Demo</span>
+                <span><strong>EduNova AI</strong> · KV Institute of Management and Information Studies · MBA Batch 2025</span>
               </div>
             </footer>
             <div style="height: 36px;"></div>
           </div>`;
 
           document.getElementById('studBrandHome').onclick = () => this.navigate('dashboard');
-          const cd = document.getElementById('crumbDash');
-          if (cd) cd.onclick = () => this.navigate('dashboard');
-          const cc = document.getElementById('crumbCourse');
-          if (cc) cc.onclick = () => this.navigate('course-learning');
           document.getElementById('topLogout').onclick = () => this.logout();
           document.getElementById('themeBtn').onclick = () => this.toggleTheme();
-          document.getElementById('helpBtn').onclick = () => S.openModal('Student Portal Help', 'EduNova AI Learning Workspace', '<p class="small mb-2"><strong>Single-Dashboard Navigation:</strong> Access your courses, AI recommendations, progress, assessments, assignments, and notifications directly from the Dashboard.</p><p class="small mb-0">Click any course to enter its 5-category Course Workspace (<strong>Overview</strong>, <strong>Learn</strong>, <strong>AI & Practice</strong>, <strong>Assessments</strong>, <strong>Progress</strong>), or ask the bottom-right <strong>Support AI</strong> anytime.</p>', '', 'modal-md');
+          document.getElementById('helpBtn').onclick = () => S.openModal('Student Portal Help', 'EduNova AI Learning Workspace', '<p class="small mb-2"><strong>Single-Dashboard Navigation:</strong> Access your courses, AI recommendations, upcoming assessments, and pending assignments directly from the Dashboard.</p><p class="small mb-0">Click <strong>Continue Learning</strong> on any course to open the 5-tab Course Learning Workspace, or ask the bottom-right <strong>Support AI</strong> anytime.</p>', '', 'modal-md');
           document.getElementById('studProfileBtn').onclick = () => global.StudentModule.openProfileModal();
-          document.getElementById('notifBtn').onclick = () => {
-            if (this.activePage !== 'dashboard') {
-              this.activePage = 'dashboard';
-              this.render();
+          const openStudentNotifsModal = () => {
+            const list = S.state.notifications.filter((n) => n.role === 'student' || n.role === 'all');
+            S.openModal(
+              'Notifications',
+              'Academic & Course Alerts',
+              `<div class="d-flex justify-content-end mb-2"><button type="button" class="btn btn-primary btn-sm" id="modalMarkAllNotif">Mark All Read</button></div>
+              <div class="vstack gap-2 small">
+                ${list.map((n) => `
+                  <div class="notif-card-clean ${!n.read ? 'notif-unread' : ''} p-2.5">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <span class="d-inline-flex align-items-center gap-1.5">${!n.read ? '<span class="unread-dot"></span>' : ''}<span class="badge bg-light text-dark border" style="font-size:10.5px;">${S.esc(n.category || 'Academic')}</span></span>
+                      <div class="d-flex align-items-center gap-2">
+                        <small class="text-muted">${S.esc(n.time)}</small>
+                        ${!n.read ? `<button type="button" class="btn btn-outline-primary btn-sm py-0 px-1.5 modal-mark-one-notif" data-id="${n.id}" style="font-size:10.5px;">Mark Read</button>` : ''}
+                      </div>
+                    </div>
+                    <div class="fw-semibold">${S.esc(n.title)}</div>
+                    <div class="text-muted mt-0.5">${S.esc(n.message)}</div>
+                  </div>
+                `).join('') || '<p class="text-muted mb-0">No notifications available.</p>'}
+              </div>`,
+              '',
+              'modal-md'
+            );
+            const allBtn = document.getElementById('modalMarkAllNotif');
+            if (allBtn) {
+              allBtn.onclick = () => {
+                S.state.notifications.forEach((n) => { if (n.role === 'student' || n.role === 'all') n.read = true; });
+                S.save();
+                S.toast('All Notifications Marked Read', '', 'info');
+                this.render();
+                openStudentNotifsModal();
+              };
             }
-            setTimeout(() => {
-              const el = document.getElementById('dashboardNotificationsSection');
-              if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }, 60);
+            document.querySelectorAll('.modal-mark-one-notif').forEach((b) => {
+              b.onclick = () => {
+                const nt = S.state.notifications.find((x) => x.id === b.dataset.id);
+                if (nt) nt.read = true;
+                S.save();
+                this.render();
+                openStudentNotifsModal();
+              };
+            });
           };
+          document.getElementById('notifBtn').onclick = openStudentNotifsModal;
 
           global.StudentModule.render(this.activePage, document.getElementById('pageContent'), () => this.render());
           return;
@@ -717,30 +760,22 @@
                 <div class="student-container px-3 px-lg-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
                   <div class="d-flex align-items-center gap-3">
                     <div class="d-flex align-items-center gap-2.5 cursor-pointer" id="profBrandHome" title="Return to Faculty Dashboard">
-                      <span class="enova-logo-wrap"><img src="assets/img/enova-logo.png" alt="ENOVA" class="enova-logo-img-sm"></span>
+                      <span class="enova-logo-wrap"><img src="assets/img/kvim-logo.png" alt="KVIM" class="enova-logo-img-sm"></span>
                       <div class="lh-sm">
-                        <div class="fw-bold font-display d-flex align-items-center gap-2" style="font-size:0.95rem;">
-                          <span class="badge bg-primary-subtle text-primary" style="font-size:10px;">Faculty Portal</span>
+                        <div class="fw-bold font-display" style="font-size:0.95rem;color:var(--accent-blue);">
+                          KV Institute of Management and Information Studies
                         </div>
-                        <div class="text-muted" style="font-size:11px;">KV Institute of Management and Information Studies · ${S.esc(S.state.activeAcademicYear || 'AY 2026–2027')}</div>
+                        <div class="text-muted" style="font-size:11px;">Faculty Workspace · ${S.esc(S.state.activeAcademicYear || 'AY 2026–2027')}</div>
                       </div>
                     </div>
-                    ${(isMat || isAsmt || isSyl) && activeCrs ? `
-                      <nav class="d-none d-md-flex align-items-center gap-2 small text-muted border-start ps-3" aria-label="breadcrumb">
-                        <button class="btn btn-link btn-sm p-0 text-decoration-none lh-1" id="profCrumbDash">Dashboard</button>
-                        <span class="text-muted">›</span>
-                        <span>${S.esc(activeCrs.subjectCode)} – ${S.esc(activeCrs.subjectName)}</span>
-                        <span class="text-muted">›</span>
-                        <strong class="text-primary lh-1">${S.esc(subLabel)}</strong>
-                      </nav>` : ''}
                   </div>
 
                   <div class="d-flex align-items-center gap-2">
-                    <button class="btn btn-outline-secondary btn-sm" id="themeBtn" title="Toggle Dark / Light Mode"><i class="bi ${S.state.darkMode ? 'bi-sun text-warning' : 'bi-moon'}"></i></button>
-                    <button class="btn btn-outline-secondary btn-sm" id="helpBtn" title="Help"><i class="bi bi-question-circle"></i></button>
-                    <button class="btn btn-outline-secondary btn-sm position-relative" id="notifBtn" title="Notifications">
-                      <i class="bi bi-bell"></i>
-                      ${unreadProf ? `<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:9px;">${unreadProf}</span>` : ''}
+                    <button class="btn btn-header-red" id="themeBtn" title="Toggle Dark / Light Mode"><i class="bi ${S.state.darkMode ? 'bi-sun-fill text-warning' : 'bi-moon-fill'}"></i></button>
+                    <button class="btn btn-header-red" id="helpBtn" title="Help"><i class="bi bi-question-circle-fill"></i></button>
+                    <button class="btn btn-header-red position-relative" id="notifBtn" title="Notifications">
+                      <i class="bi bi-bell-fill"></i>
+                      ${unreadProf ? `<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-dark text-white border border-white" style="font-size:9px;">${unreadProf}</span>` : ''}
                     </button>
                     <button class="btn btn-light border btn-sm d-none d-sm-inline-flex align-items-center gap-2" id="profProfileBtn" title="Faculty Profile">
                       <span class="rounded-circle bg-navy-hero d-inline-flex align-items-center justify-content-center fw-bold" style="width:24px;height:24px;font-size:10px;">${u.initials}</span>
@@ -760,8 +795,7 @@
 
               <footer class="border-top bg-white py-3 mt-auto mb-2">
                 <div class="student-container px-3 px-lg-4 student-footer-safe d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
-                  <span><strong>EduNova AI</strong> · ABC University Faculty Teaching Workspace</span>
-                  <span>Academic Year 2026–2027 · Frontend Demo</span>
+                  <span><strong>EduNova AI</strong> · KV Institute of Management and Information Studies · Faculty Workspace</span>
                 </div>
               </footer>
               <div style="height: 36px;"></div>

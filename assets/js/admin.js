@@ -1700,8 +1700,8 @@
             userAccessControl(container, rerender) {
               const accounts = S.state.accessAccounts || [
                 { email: 'admin@demo.edu', role: 'Administrator', dept: 'Academic Administration', mfa: 'Enabled', status: 'Active' },
-                { email: 'professor@demo.edu', role: 'Faculty / Professor', dept: 'Computer Applications', mfa: 'Enabled', status: 'Active' },
-                { email: 'student@demo.edu', role: 'Student', dept: 'BCA Cohort', mfa: 'Optional', status: 'Active' },
+                { email: 'professor@demo.edu', role: 'Faculty / Professor', dept: 'Management Studies', mfa: 'Enabled', status: 'Active' },
+                { email: 'student@demo.edu', role: 'Student', dept: 'MBA Batch 2025 Cohort', mfa: 'Optional', status: 'Active' },
               ];
               S.state.accessAccounts = accounts;
               container.innerHTML = `

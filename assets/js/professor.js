@@ -2,8 +2,8 @@
   const S = global.EduStore;
 
   const ProfessorModule = {
-    activeCourseCode: 'BCA202',
-    activeTopicId: 'top-dsa-6',
+    activeCourseCode: 'MB25C07',
+    activeTopicId: 'top-aor-2',
     activeMaterialTab: 'materials', // 'materials' | 'requests' | 'responses' | 'ai-assistant'
     selectedAttachmentType: 'PDF',
     expandedModules: {},
@@ -37,7 +37,7 @@
     asmtLimit: 5,
     asmtGroupFilter: 'All',
     courseGroups: {
-      BCA202: ['All Enrolled', 'Batch 2025 - Sec A', 'Batch 2025 - Sec B'],
+      MB25C07: ['All Enrolled', 'MBA Batch 2025 - Sec A', 'MBA Batch 2025 - Sec B'],
     },
     resolvedRequests: {},
 
@@ -196,7 +196,7 @@
           </div>
           <div class="d-flex gap-2">
             <button class="btn btn-navy btn-sm px-3" id="sylSaveBtn"><i class="bi bi-check2 me-1"></i>Save</button>
-            <button class="btn btn-outline-secondary btn-sm px-3" id="sylCancelBtn">Cancel</button>
+            <button class="btn btn-back-gray btn-sm px-3" id="sylCancelBtn">Back</button>
           </div>
         </div>
 
@@ -536,11 +536,11 @@
       const avgScore = rows.length
         ? Math.round(rows.reduce((s, p) => s + (p.assessmentScore || 0), 0) / rows.length)
         : 0;
-      const firstWeakCode = rows.find((p) => p.weakTopics && p.weakTopics.length)?.subjectCode || rows[0]?.subjectCode || 'BCA202';
+      const firstWeakCode = rows.find((p) => p.weakTopics && p.weakTopics.length)?.subjectCode || rows[0]?.subjectCode || 'MB25C07';
 
       S.openModal(
         `Student Profile — ${stu.name || rows[0]?.studentName || studentId}`,
-        `${studentId} · ${stu.programmeCode || 'BCA'} · Sem ${stu.semester || 2} (Sec ${stu.section || 'A'}) · ${stu.email || ''}`,
+        `${studentId} · ${stu.programmeCode || 'MBA'} · Sem ${stu.semester || 2} (Sec ${stu.section || 'A'}) · ${stu.email || ''}`,
         `
         <div class="row g-3 small mb-3">
           <div class="col-4"><div class="border rounded-3 p-2.5 text-center"><span class="text-muted">Avg Completion</span><div class="fs-5 fw-bold text-primary">${avgPct}%</div></div></div>
@@ -696,14 +696,14 @@
         return {
           studentId: stuId,
           studentName: recs[0].studentName,
-          department: stu.departmentName || 'Computer Applications',
+          department: stu.departmentName || 'Management Studies',
           courseDisplay,
           courseCount: recs.length,
           focusCode: recs[0].subjectCode,
           semSec: `Sem ${stu.semester || primaryCrs.semester || 2} - ${stu.section || 'A'}`,
           pct,
           assessmentScore: avgScore,
-          lastTopic: recs.find((r) => r.subjectCode === 'BCA202')?.lastAccessedTopic || recs[0].lastAccessedTopic || '—',
+          lastTopic: recs.find((r) => r.subjectCode === 'MB25C07')?.lastAccessedTopic || recs[0].lastAccessedTopic || '—',
           weakTopics: weakAll,
           perfLabel: needsHelp ? 'Needs Improvement' : 'On Track',
         };
@@ -1162,12 +1162,12 @@
                   <div class="fw-bold text-success mb-2"><i class="bi bi-lightbulb me-1"></i>AI Recommended Actions</div>
                   <div class="vstack gap-1.5">
                     <div class="bg-white border rounded-3 p-2 d-flex justify-content-between align-items-center gap-2">
-                      <span style="font-size:11.5px;">Upload revision notes for <strong>BCA202 Linked Lists</strong></span>
-                      <button class="btn btn-navy btn-sm py-0 px-2 shrink-0 act-materials" data-code="BCA202">Upload</button>
+                      <span style="font-size:11.5px;">Upload revision notes for <strong>MB25C07 Simplex &amp; Duality</strong></span>
+                      <button class="btn btn-navy btn-sm py-0 px-2 shrink-0 act-materials" data-code="MB25C07">Upload</button>
                     </div>
                     <div class="bg-white border rounded-3 p-2 d-flex justify-content-between align-items-center gap-2">
-                      <span style="font-size:11.5px;">Schedule quiz on <strong>BCA301 BCNF</strong></span>
-                      <button class="btn btn-outline-primary btn-sm py-0 px-2 shrink-0 act-assessments" data-code="BCA301">Assess</button>
+                      <span style="font-size:11.5px;">Schedule quiz on <strong>MB25201 Capital Budgeting</strong></span>
+                      <button class="btn btn-outline-primary btn-sm py-0 px-2 shrink-0 act-assessments" data-code="MB25201">Assess</button>
                     </div>
                   </div>
                 </div>
@@ -1702,7 +1702,7 @@
           </div>
           <div class="d-flex gap-2">
             <button class="btn btn-outline-secondary btn-sm" id="muQuestionsBtn"><i class="bi bi-question-circle me-1"></i>Questions</button>
-            <button class="btn btn-navy btn-sm" id="muBackBtn"><i class="bi bi-arrow-left me-1"></i>Back</button>
+            <button class="btn btn-back-gray btn-sm" id="muBackBtn"><i class="bi bi-arrow-left me-1"></i>Back</button>
           </div>
         </div>
 
@@ -2008,7 +2008,7 @@
             <button class="btn btn-outline-secondary btn-sm" id="amCustomGroup"><i class="bi bi-people me-1"></i>Custom Group</button>
             <button class="btn btn-outline-secondary btn-sm" id="amQuestions"><i class="bi bi-question-circle me-1"></i>Questions</button>
             <button class="btn btn-navy btn-sm fw-semibold" id="amCreateBtn"><i class="bi bi-plus-lg me-1"></i>Create Assessment</button>
-            <button class="btn btn-dark btn-sm" id="amBackBtn"><i class="bi bi-arrow-left me-1"></i>Back</button>
+            <button class="btn btn-back-gray btn-sm" id="amBackBtn"><i class="bi bi-arrow-left me-1"></i>Back</button>
           </div>
         </div>
 
