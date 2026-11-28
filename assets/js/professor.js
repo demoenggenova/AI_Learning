@@ -834,7 +834,7 @@
                 <button class="btn btn-sm ${this.dashDateRange === id ? 'btn-navy' : 'btn-outline-secondary'} dr-pill-btn" data-dr="${id}">${lbl}</button>
               `).join('')}
               ${this.dashDateRange === 'custom' ? `
-                <div class="d-inline-flex align-items-center gap-1.5 ms-2">
+                <div class="d-inline-flex flex-wrap align-items-center gap-1.5 ms-sm-2">
                   <input type="date" class="form-control form-control-sm" id="drStartIn" value="${S.esc(this.dashDateStart)}" style="width:135px;">
                   <span class="text-muted">to</span>
                   <input type="date" class="form-control form-control-sm" id="drEndIn" value="${S.esc(this.dashDateEnd)}" style="width:135px;">
@@ -907,7 +907,7 @@
                     <td>2025</td>
                     <td><span class="badge bg-light text-dark border">${course.semester} - ${course.programmeCode}</span></td>
                     <td style="min-width:155px;">
-                      <div class="d-flex align-items-center gap-2">
+                      <div class="d-flex flex-wrap align-items-center gap-2">
                         <div class="progress flex-grow-1" style="height:6px;">
                           <div class="progress-bar ${stats.materialPct >= 75 ? 'bg-success' : 'bg-primary'}" style="width:${stats.materialPct}%"></div>
                         </div>
@@ -952,7 +952,7 @@
                 <div class="d-flex justify-content-between small mb-1"><span class="text-muted">Used storage</span><strong>${storage.usedMb} MB / ${storage.maxMb} MB</strong></div>
                 <div class="progress mb-3" style="height:7px;"><div class="progress-bar bg-primary" style="width:${storage.pct}%"></div></div>
               </div>
-              <div class="d-flex align-items-center justify-content-center gap-4 my-2">
+              <div class="d-flex flex-wrap align-items-center justify-content-center gap-3 my-2">
                 <svg viewBox="0 0 36 36" width="132" height="132" aria-label="Material Storage Distribution" class="chart-drill-item drill-mix-all">
                   ${buildDonut(mixSegments)}
                   <text x="18" y="19.5" text-anchor="middle" font-size="5" font-weight="700" fill="currentColor">${totalMix}</text>
@@ -1021,7 +1021,7 @@
                   <h6 class="fw-bold mb-0">Student Activation</h6>
                   <small class="text-muted">${S.esc(rangeLabels[this.dashDateRange])} · Click weekday node to drill down</small>
                 </div>
-                <select class="form-select form-select-sm w-auto" id="actCourseSel">
+                <select class="form-select form-select-sm w-auto mw-100" id="actCourseSel">
                   <option value="All">All courses</option>
                   ${courses.map((c) => `<option value="${c.subjectCode}" ${this.activationCourse === c.subjectCode ? 'selected' : ''}>${c.subjectCode} — ${S.esc(c.subjectName)}</option>`).join('')}
                 </select>
@@ -1230,7 +1230,7 @@
                 <option value="All">All Departments</option>
                 ${depts.map((d) => `<option ${this.dashStuDept === d ? 'selected' : ''}>${S.esc(d)}</option>`).join('')}
               </select>
-              <select class="form-select form-select-sm w-auto" id="dsCourse">
+              <select class="form-select form-select-sm w-auto mw-100" id="dsCourse">
                 <option value="All">All Courses</option>
                 ${courses.map((c) => `<option value="${c.subjectCode}" ${this.dashStuCourse === c.subjectCode ? 'selected' : ''}>${c.subjectCode} — ${S.esc(c.subjectName)}</option>`).join('')}
               </select>
@@ -1279,7 +1279,7 @@
                     <td>${S.esc(r.courseDisplay)}</td>
                     <td>${S.esc(r.semSec)}</td>
                     <td style="min-width:130px;">
-                      <div class="d-flex align-items-center gap-2">
+                      <div class="d-flex flex-wrap align-items-center gap-2">
                         <div class="progress flex-grow-1" style="height:6px;"><div class="progress-bar ${r.pct >= 75 ? 'bg-success' : 'bg-primary'}" style="width:${r.pct}%"></div></div>
                         <span class="fw-semibold">${r.pct}%</span>
                       </div>
@@ -1583,14 +1583,14 @@
 
           <div class="saas-card p-3 p-md-4 small">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-              <div class="d-flex align-items-center gap-2">
+              <div class="d-flex flex-wrap align-items-center gap-2">
                 <h6 class="fw-bold mb-0"><i class="bi bi-folder2 me-1 text-primary"></i>Current Lesson Materials (${scopedMats.length})</h6>
                 <div class="btn-group btn-group-sm">
                   <button class="btn ${this.matScope === 'course' ? 'btn-navy' : 'btn-outline-secondary'} mat-scope-btn" data-sc="course">All Course</button>
                   <button class="btn ${this.matScope === 'topic' ? 'btn-navy' : 'btn-outline-secondary'} mat-scope-btn" data-sc="topic">Selected Topic</button>
                 </div>
               </div>
-              <div class="d-flex align-items-center gap-2">
+              <div class="d-flex flex-wrap align-items-center gap-2">
                 <select class="form-select form-select-sm w-auto" id="matLimSel">
                   ${['5', '10', 'All'].map((n) => `<option value="${n}" ${String(this.matLimit) === n ? 'selected' : ''}>Show ${n}</option>`).join('')}
                 </select>

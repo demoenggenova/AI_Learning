@@ -1653,6 +1653,47 @@ h1, h2, h3, h4, h5, .font-display {
   }
 }
 
+@media (max-width: 767.98px) {
+  .slw-tabs-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .slw-tab-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 0.5rem 0.72rem;
+    font-size: 0.8rem;
+  }
+  .slw-main-card,
+  .slw-sidebar-card {
+    padding: 0.75rem;
+  }
+  .slw-viewer-canvas {
+    margin: 0.35rem;
+    padding: 0.85rem;
+  }
+  .slw-file-cell {
+    max-width: 130px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .login-hero-art-box {
+    width: 100%;
+  }
+  .login-auth-card {
+    padding: 1.1rem 1rem;
+  }
+  .student-header .font-display {
+    font-size: 0.82rem !important;
+    line-height: 1.2;
+  }
+  .form-select.w-auto {
+    max-width: 100%;
+  }
+}
+
 [data-theme="dark"] .slw-unit-head {
   background: #1e293b;
 }
