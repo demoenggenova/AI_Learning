@@ -11,6 +11,7 @@
     sidebarSearchQuery: '',
     viewerPage: 1,
     viewerZoom: 100,
+    studyScope: 'topic', // 'topic' | 'unit' | 'book'
     uploadAttachType: 'PDF',
     uploadFileMeta: null,
     courseChatHistories: {},
@@ -579,10 +580,10 @@
                 <input type="text" class="form-control form-control-sm" id="slwSearchInput" value="${S.esc(this.sidebarSearchQuery)}" placeholder="Search unit or topic...">
               </div>` : ''}
 
-            <div class="border rounded-3 p-2 bg-light mb-2 d-flex justify-content-between align-items-center">
-              <span class="fw-bold text-uppercase text-truncate" style="font-size:11.5px;">${S.esc(course.subjectName)} (${S.esc(course.subjectCode)})</span>
-              <span class="badge bg-white text-dark border" style="font-size:10px;">${String(course.units.length).padStart(2, '0')}</span>
-            </div>
+            <button type="button" id="slwCourseBookBtn" class="slw-book-trigger ${this.studyScope === 'book' ? 'active' : ''} mb-2" title="Click to view Overall Scanned Book Content">
+              <span class="fw-bold text-uppercase text-truncate" style="font-size:11.5px;"><i class="bi bi-book-half text-primary me-1.5"></i>${S.esc(course.subjectName)} (${S.esc(course.subjectCode)})</span>
+              <span class="badge ${this.studyScope === 'book' ? 'bg-primary text-white' : 'bg-white text-dark border'} shrink-0" style="font-size:10px;">${String(course.units.length).padStart(2, '0')}</span>
+            </button>
 
             <div class="slw-sidebar-scroll">
               ${course.units.map((u) => {
@@ -673,12 +674,59 @@
       const savedNote = (S.state.personalNotes && S.state.personalNotes[t.id]) || '';
       const attempts = this.getAssessmentAttempts(course);
       const books = (S.state.referenceBooks || []).filter((b) => b.subjectCode === course.subjectCode);
+      const courseBook = (S.state.courseBooks || {})[course.subjectCode] || null;
       const pendingTopics = m.pendingCount;
       const weakList = m.rec?.weakTopics || [];
       const avgScore = m.rec ? m.rec.assessmentScore : 80;
 
       let pageBody = '';
-      if (this.viewerPage === 1) {
+      if (this.studyScope === 'book') {
+        pageBody = `
+          <div class="text-center mb-3 pb-2 border-bottom">
+            <h5 class="fw-bold mb-1 text-uppercase" style="color:#1c2029;">${S.esc(courseBook ? courseBook.bookTitle : course.subjectName + ' — Complete Textbook')}</h5>
+            <div class="small fw-semibold text-primary">
+              Overall Scanned Book Content · ${S.esc(courseBook?.author || course.professorName)} · ${courseBook?.totalPages || 320} Pages
+            </div>
+          </div>
+          <div class="border rounded-3 p-2.5 bg-light small mb-3">
+            <strong>Overall Book Synthesis (${S.esc(course.subjectCode)}):</strong> ${S.esc(courseBook?.overallOverview || course.description)}
+          </div>
+          ${(courseBook?.chapters || course.units.map((u, i) => ({
+            unitNumber: i + 1,
+            unitTitle: u.title,
+            pages: `Unit ${i + 1}`,
+            summary: u.topics.map((tp) => tp.summary || tp.title).join('. '),
+            keyFormulas: u.topics[0]?.definitions?.[0]?.definition || '',
+            topicsMapped: u.topics.length,
+          }))).map((ch) => `
+            <div class="slw-book-chapter-card small">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1.5">
+                <span class="fw-bold text-primary">${S.esc(ch.unitTitle)}</span>
+                <div class="d-flex align-items-center gap-1.5">
+                  <span class="badge bg-light text-dark border">${S.esc(ch.pages)} · ${ch.topicsMapped} Topics</span>
+                  <button type="button" class="btn btn-primary btn-sm py-0 px-2 fw-semibold slw-book-jump-unit" data-uno="${ch.unitNumber}">Study Unit</button>
+                </div>
+              </div>
+              <p class="mb-1.5 text-dark">${S.esc(ch.summary)}</p>
+              ${ch.keyFormulas ? `<div class="bg-light rounded px-2 py-1 text-muted font-monospace" style="font-size:11px;"><strong>Key Model / Formula:</strong> ${S.esc(ch.keyFormulas)}</div>` : ''}
+            </div>`).join('')}`;
+      } else if (this.studyScope === 'unit') {
+        pageBody = `
+          <div class="text-center mb-3 pb-2 border-bottom">
+            <h5 class="fw-bold mb-1 text-uppercase" style="color:#1c2029;">${S.esc(activeEntry.unitTitle)}</h5>
+            <div class="small fw-semibold text-primary">Unit-Wise Consolidated Study Content (${activeEntry.unit.topics.length} Topics) · ${S.esc(course.subjectCode)}</div>
+          </div>
+          ${activeEntry.unit.topics.map((ut, idx) => `
+            <div class="slw-book-chapter-card small">
+              <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                <span class="fw-bold text-dark">${activeEntry.uIdx + 1}.${idx + 1} ${S.esc(ut.title)}</span>
+                <span class="badge bg-light text-dark border">${ut.duration || 25} min</span>
+              </div>
+              <p class="mb-1.5 text-muted">${S.esc(ut.notes)}</p>
+              <div class="bg-light rounded p-2 mb-1.5"><strong>Applied Example:</strong> ${S.esc((ut.examples && ut.examples[0]) || ut.summary)}</div>
+              ${(ut.definitions || []).length ? `<div class="text-muted" style="font-size:11.5px;"><strong>Formula / Concept:</strong> ${S.esc(ut.definitions[0].term)} — ${S.esc(ut.definitions[0].definition)}</div>` : ''}
+            </div>`).join('')}`;
+      } else if (this.viewerPage === 1) {
         pageBody = `
           <div class="text-center mb-3 pb-2 border-bottom">
             <h5 class="fw-bold mb-1 text-uppercase" style="color:#1c2029;">${S.esc(course.subjectName)} (${S.esc(course.subjectCode)})</h5>
@@ -698,13 +746,13 @@
         pageBody = `
           <div class="text-center mb-3 pb-2 border-bottom">
             <h5 class="fw-bold mb-1 text-uppercase" style="color:#1c2029;">${S.esc(course.subjectName)} (${S.esc(course.subjectCode)})</h5>
-            <div class="small fw-semibold text-primary">Worked Applications & Key Terms — Page 2</div>
+            <div class="small fw-semibold text-primary">Worked Applications &amp; Key Terms — Page 2</div>
           </div>
           <h6 class="fw-bold mb-2">${S.esc(t.title)} — Worked Managerial Application</h6>
           <div class="border rounded-3 p-3 bg-light small mb-3">${S.esc((t.examples && t.examples[0]) || t.summary)}</div>
-          <h6 class="fw-bold mb-2">Key Concepts & Definitions</h6>
+          <h6 class="fw-bold mb-2">Key Concepts &amp; Definitions</h6>
           <table class="table table-sm table-bordered small mb-0">
-            <thead class="table-light"><tr><th style="width:32%;">Concept</th><th>Definition & Formula</th></tr></thead>
+            <thead class="table-light"><tr><th style="width:32%;">Concept</th><th>Definition &amp; Formula</th></tr></thead>
             <tbody>
               ${(t.definitions || []).map((d) => `<tr><td class="fw-semibold">${S.esc(d.term)}</td><td>${S.esc(d.definition)}</td></tr>`).join('')}
             </tbody>
@@ -713,7 +761,7 @@
         pageBody = `
           <div class="text-center mb-3 pb-2 border-bottom">
             <h5 class="fw-bold mb-1 text-uppercase" style="color:#1c2029;">${S.esc(course.subjectName)} (${S.esc(course.subjectCode)})</h5>
-            <div class="small fw-semibold text-primary">Reference Textbook, Video & Outcomes — Page 3</div>
+            <div class="small fw-semibold text-primary">Reference Textbook, Video &amp; Outcomes — Page 3</div>
           </div>
           <div class="border rounded-3 p-3 bg-dark text-white small mb-3 d-flex justify-content-between align-items-center gap-2">
             <div><i class="bi bi-play-circle-fill text-danger me-1"></i><strong>${S.esc(t.video || `${t.title} Video Lecture`)}</strong><div class="opacity-75">Duration: ${t.duration || 25} mins · MBA Syllabus Series</div></div>
@@ -731,8 +779,8 @@
           <div class="min-w-0">
             <div class="slw-topic-banner d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2.5">
               <div class="min-w-0">
-                <div class="text-muted" style="font-size:11px;">Course · Selected Topic</div>
-                <div class="fw-bold small text-truncate">${S.esc(t.title)} <span class="text-muted fw-normal">(${S.esc(course.subjectCode)})</span></div>
+                <div class="text-muted" style="font-size:11px;">Course · ${this.studyScope === 'book' ? 'Overall Book Content' : this.studyScope === 'unit' ? 'Unit Content' : 'Selected Topic'}</div>
+                <div class="fw-bold small text-truncate">${S.esc(this.studyScope === 'book' ? (courseBook?.bookTitle || course.subjectName) : this.studyScope === 'unit' ? activeEntry.unitTitle : t.title)} <span class="text-muted fw-normal">(${S.esc(course.subjectCode)})</span></div>
               </div>
               <button type="button" class="btn btn-sm ${done ? 'btn-success' : 'btn-outline-success'} fw-semibold" id="slwMarkCompletedBtn">
                 <i class="bi ${done ? 'bi-check-circle-fill' : 'bi-check-circle'} me-1"></i>${done ? 'Completed' : 'Mark as Completed'}
@@ -743,9 +791,11 @@
             <div class="slw-viewer-shell mb-2.5">
               <div class="slw-viewer-toolbar">
                 <div class="d-flex align-items-center gap-2">
-                  <button type="button" class="btn btn-sm text-white p-0 px-1" id="slwPagePrev" title="Previous Page"><i class="bi bi-chevron-left"></i></button>
-                  <span class="bg-dark border border-secondary-subtle px-2 py-0.5 rounded font-monospace">${this.viewerPage} / 3</span>
-                  <button type="button" class="btn btn-sm text-white p-0 px-1" id="slwPageNext" title="Next Page"><i class="bi bi-chevron-right"></i></button>
+                  ${this.studyScope === 'topic'
+                    ? `<button type="button" class="btn btn-sm text-white p-0 px-1" id="slwPagePrev" title="Previous Page"><i class="bi bi-chevron-left"></i></button>
+                       <span class="bg-dark border border-secondary-subtle px-2 py-0.5 rounded font-monospace">${this.viewerPage} / 3</span>
+                       <button type="button" class="btn btn-sm text-white p-0 px-1" id="slwPageNext" title="Next Page"><i class="bi bi-chevron-right"></i></button>`
+                    : `<span class="bg-dark border border-secondary-subtle px-2 py-0.5 rounded font-monospace">${this.studyScope === 'book' ? `Overall Book · ${courseBook?.chapters?.length || course.units.length} Units` : `Unit ${activeEntry.uIdx + 1} · ${activeEntry.unit.topics.length} Topics`}</span>`}
                 </div>
                 <div class="d-flex align-items-center gap-2">
                   <div class="slw-zoom-pill">
@@ -1032,8 +1082,9 @@
             <div class="input-group">
               <input type="text" class="form-control" id="slwAiChatInput" placeholder="Ask about ${S.esc(t.title)} or ${S.esc(course.subjectName)}...">
               <button type="submit" class="btn btn-primary px-3" title="Send Question"><i class="bi bi-send-fill"></i></button>
+              <button type="button" class="btn btn-navy px-3 fw-semibold" id="slwAskFacultyBtn" title="Escalate Query to Faculty"><i class="bi bi-person-raised-hand me-1"></i>Ask Faculty</button>
             </div>
-            <div class="text-center text-muted mt-1.5" style="font-size:11px;">AI Assistant uses your MBA syllabus notes. Always verify exam formulas with faculty handouts.</div>
+            <div class="text-center text-muted mt-1.5" style="font-size:11px;">AI Assistant uses your MBA syllabus &amp; scanned textbook. Need faculty clarification? Click Ask Faculty (${S.esc(course.professorName)}).</div>
           </form>
         </div>`;
     },
@@ -1388,14 +1439,31 @@
         };
       }
 
+      const bookTrigger = document.getElementById('slwCourseBookBtn');
+      if (bookTrigger) {
+        bookTrigger.onclick = () => {
+          this.activeWorkspaceTab = 'materials';
+          this.studyScope = this.studyScope === 'book' ? 'topic' : 'book';
+          redraw();
+        };
+      }
+
       container.querySelectorAll('.slw-unit-toggle').forEach((b) => (b.onclick = () => {
         const uid = b.dataset.uid;
-        this.expandedUnits = this.expandedUnits[uid] ? {} : { [uid]: true };
+        const willOpen = !this.expandedUnits[uid];
+        this.expandedUnits = willOpen ? { [uid]: true } : {};
+        if (willOpen) {
+          const uObj = course.units.find((u) => u.id === uid);
+          if (uObj && uObj.topics[0]) this.activeTopicId = uObj.topics[0].id;
+          this.studyScope = 'unit';
+          this.activeWorkspaceTab = 'materials';
+        }
         redraw();
       }));
 
       container.querySelectorAll('.slw-topic-item').forEach((row) => (row.onclick = () => {
         this.activeTopicId = row.dataset.tid;
+        this.studyScope = 'topic';
         this.viewerPage = 1;
         this.saveLearningPosition(course, this.activeTopicId);
         redraw();
@@ -1425,6 +1493,16 @@
       }));
 
       // Tab 1: Materials view controls
+      container.querySelectorAll('.slw-book-jump-unit').forEach((b) => (b.onclick = () => {
+        const uno = Number(b.dataset.uno);
+        const unitObj = course.units.find((u, idx) => (u.unitNumber || idx + 1) === uno);
+        if (unitObj) {
+          this.expandedUnits[unitObj.id] = true;
+          if (unitObj.topics[0]) this.activeTopicId = unitObj.topics[0].id;
+          this.studyScope = 'unit';
+          redraw();
+        }
+      }));
       const markBtn = document.getElementById('slwMarkCompletedBtn');
       if (markBtn) markBtn.onclick = () => { this.toggleTopicDone(course, t.id, t.title); redraw(); };
 
@@ -1551,6 +1629,35 @@
       container.querySelectorAll('.slw-ai-prompt').forEach((b) => (b.onclick = () => sendChat(b.dataset.p)));
       const aiForm = document.getElementById('slwAiChatForm');
       if (aiForm) aiForm.onsubmit = (e) => { e.preventDefault(); sendChat(document.getElementById('slwAiChatInput').value); };
+      const askFacBtn = document.getElementById('slwAskFacultyBtn');
+      if (askFacBtn) {
+        askFacBtn.onclick = () => {
+          const inp = document.getElementById('slwAiChatInput');
+          const qText = (inp?.value || '').trim() || `Clarification needed on ${t.title} (${course.subjectCode})`;
+          S.state.courseQueries = S.state.courseQueries || [];
+          S.state.courseQueries.unshift({
+            id: 'qry-' + Date.now(),
+            subjectCode: course.subjectCode,
+            topicTitle: t.title,
+            studentId: me.staffOrStudentId,
+            studentName: me.name,
+            question: qText,
+            askedAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+            status: 'Pending',
+            reply: '',
+            repliedBy: '',
+            repliedAt: '',
+          });
+          this.courseChatHistories[course.subjectCode].push({
+            role: 'ai',
+            time: 'Sent to Faculty',
+            text: `Your query has been escalated to ${course.professorName} (${course.subjectCode} · AI Assistant): "${qText}"`,
+          });
+          S.save();
+          S.toast('Sent to Faculty', `${course.professorName} will address your query under ${course.subjectCode}.`);
+          redraw();
+        };
+      }
       container.querySelectorAll('.slw-copy-msg').forEach((b) => (b.onclick = () => {
         const msg = this.courseChatHistories[course.subjectCode]?.[Number(b.dataset.idx)];
         if (msg && navigator.clipboard) navigator.clipboard.writeText(msg.text).catch(() => {});

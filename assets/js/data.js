@@ -1,5 +1,5 @@
 (function (global) {
-  const STORAGE_KEY = 'edunova_bs_state_v10';
+  const STORAGE_KEY = 'edunova_bs_state_v11';
 
   const DEMO_USERS = {
     admin: {
@@ -521,6 +521,144 @@
       personalNotes: {
         'top-aor-4': 'In Two-Phase Simplex, drive artificial variable sum W to zero before starting Phase II.',
       },
+      courseBooks: {
+        MB25C07: {
+          subjectCode: 'MB25C07',
+          bookTitle: 'Operations Research: An Introduction',
+          author: 'Hamdy A. Taha',
+          edition: '10th Edition · Pearson',
+          fileName: 'Taha_Applied_OR_Full_Textbook.pdf',
+          totalPages: 412,
+          scannedAt: '2026-11-26 10:15 AM',
+          uploadedBy: 'Mrs. GOKILAPRIYA K',
+          overallOverview: 'Complete MBA reference text bridging deterministic optimization (Simplex, Duality, Transportation, Assignment, Integer LP, Zero-Sum Games) with stochastic managerial decision models (EOQ/EBQ Inventory, Simulation, and M/M/1 & M/M/c Queuing & Replacement systems).',
+          chapters: [
+            { unitNumber: 1, unitTitle: 'Unit I: Introduction to Linear Programming (LP)', pages: 'pp. 1–88', summary: 'Formulates decision variables, objective functions, and constraints; solves two-variable problems graphically and multi-variable problems via Primal Simplex, Big-M Penalty, and Two-Phase algorithms including degeneracy, unboundedness, and alternate optima.', keyFormulas: 'Max Z = c^T x s.t. Ax <= b, x >= 0; Optimality condition: Zj - Cj >= 0 (Max)', topicsMapped: 5 },
+            { unitNumber: 2, unitTitle: 'Unit II: Linear Programming Extensions', pages: 'pp. 89–176', summary: 'Covers balanced & unbalanced Transportation (NW Corner, Least Cost, VAM, MODI/Stepping Stone), Transshipment networks, Hungarian Assignment, Branch-and-Bound TSP, and Crew Scheduling.', keyFormulas: 'Rim check: m + n - 1 allocated cells; Net eval d_ij = C_ij - (u_i + v_j)', topicsMapped: 6 },
+            { unitNumber: 3, unitTitle: 'Unit III: Integer Linear Programming and Game Theory', pages: 'pp. 177–254', summary: 'Develops Pure/Mixed ILP using Cutting Plane & Branch-and-Bound methods and analyzes two-person zero-sum competitive strategies via Saddle Point, Dominance Rules, 2x2 Algebraic/Oddments, and Graphical/LP reductions.', keyFormulas: 'Pure strategy equilibrium when maximin = minimax = v', topicsMapped: 4 },
+            { unitNumber: 4, unitTitle: 'Unit IV: Inventory Models, Simulation and Decision Theory', pages: 'pp. 255–342', summary: 'Derives deterministic EOQ, finite-rate EBQ, shortage-backorder models, and price-break quantity discounts alongside Decision Trees (EMV), Hurwicz/Savage uncertainty criteria, and Monte Carlo simulation.', keyFormulas: 'EOQ = sqrt(2DS / H); EMV = sum(P_i * Payoff_i)', topicsMapped: 4 },
+            { unitNumber: 5, unitTitle: 'Unit V: Queuing Theory and Replacement Models', pages: 'pp. 343–412', summary: 'Models M/M/1 and M/M/c infinite-source waiting lines using Little’s Law and compares individual present-value capital replacement vs group preventive replacement schedules.', keyFormulas: 'Ls = lambda / (mu - lambda); Ws = Ls / lambda; rho = lambda / (c*mu)', topicsMapped: 3 },
+          ],
+        },
+        MB25201: {
+          subjectCode: 'MB25201',
+          bookTitle: 'Financial Management: Theory & Practice',
+          author: 'Prasanna Chandra',
+          edition: '10th Edition · McGraw Hill',
+          fileName: 'Chandra_Financial_Mgmt_Complete_Book.pdf',
+          totalPages: 486,
+          scannedAt: '2026-11-26 11:00 AM',
+          uploadedBy: 'Mrs. GOKILAPRIYA K',
+          overallOverview: 'Integrated corporate finance textbook spanning time value of money, risk-return valuation, long-term capital budgeting (NPV/IRR), cost of capital (WACC), capital structure theories, dividend policy, and working capital optimization.',
+          chapters: [
+            { unitNumber: 1, unitTitle: 'Unit I: Financial Management Foundations', pages: 'pp. 1–94', summary: 'Establishes wealth maximization vs profit maximization, agency theory, financial system architecture, and compounding/discounting techniques for annuities and perpetuities.', keyFormulas: 'PV = FV / (1 + r)^n; Effective Rate = (1 + r/m)^m - 1', topicsMapped: 4 },
+            { unitNumber: 2, unitTitle: 'Unit II: Investment Decisions & Capital Budgeting', pages: 'pp. 95–198', summary: 'Evaluates capital expenditures using Payback, ARR, NPV, IRR, and Profitability Index, incorporating certainty-equivalent and risk-adjusted discount rate adjustments.', keyFormulas: 'NPV = sum(CF_t / (1+k)^t) - I_0; PI = PV(Inflows) / Initial Outlay', topicsMapped: 5 },
+            { unitNumber: 3, unitTitle: 'Unit III: Financing & Cost of Capital', pages: 'pp. 199–296', summary: 'Computes Kd, Kp, Ke (CAPM & Dividend Growth), and WACC; compares NI, NOI, Traditional, and Modigliani-Miller propositions with Operating and Financial Leverage.', keyFormulas: 'WACC = w_d*K_d*(1-t) + w_e*K_e; DFL = EBIT / EBT', topicsMapped: 6 },
+            { unitNumber: 4, unitTitle: 'Unit IV: Dividend Decisions', pages: 'pp. 297–376', summary: 'Contrasts Walter’s model, Gordon’s growth capitalization model, and MM Dividend Irrelevance theory alongside corporate bonus shares, stock splits, and buybacks.', keyFormulas: 'Walter P = [D + (r/Ke)*(E - D)] / Ke', topicsMapped: 4 },
+            { unitNumber: 5, unitTitle: 'Unit V: Working Capital Management', pages: 'pp. 377–486', summary: 'Plans operating & cash conversion cycles, Baumol & Miller-Orr cash models, credit-policy receivables trade-offs, and JIT/ABC inventory controls.', keyFormulas: 'Cash Cycle = Inventory Days + Receivable Days - Payable Days', topicsMapped: 5 },
+          ],
+        },
+        MB25C09: {
+          subjectCode: 'MB25C09',
+          bookTitle: 'Human Resource Management: Text and Cases',
+          author: 'Gary Dessler & Biju Varkkey',
+          edition: '16th Edition · Pearson',
+          fileName: 'Dessler_HRM_MBA_Textbook.pdf',
+          totalPages: 368,
+          scannedAt: '2026-11-27 09:40 AM',
+          uploadedBy: 'Mrs. GOKILAPRIYA K',
+          overallOverview: 'Comprehensive people-strategy volume linking HR planning, competency-based talent acquisition, ADDIE training design, total rewards, 360-degree performance appraisal, and constructive industrial relations.',
+          chapters: [
+            { unitNumber: 1, unitTitle: 'Unit I: Perspectives in Human Resource Management', pages: 'pp. 1–72', summary: 'Covers strategic HRM evolution, HRIS dashboards, competency mapping, and HR accounting frameworks.', keyFormulas: 'HR ROI = (Net People Value Gain - Program Cost) / Program Cost', topicsMapped: 3 },
+            { unitNumber: 2, unitTitle: 'Unit II: The Concept of Best Fit Employee', pages: 'pp. 73–148', summary: 'Details job analysis (JD & JS), HRP demand/supply forecasting, structured psychometric selection, and realistic onboarding.', keyFormulas: 'Yield Ratio = Candidates Advancing / Total Pool Applied', topicsMapped: 3 },
+            { unitNumber: 3, unitTitle: 'Unit III: Training and Executive Development', pages: 'pp. 149–220', summary: 'Applies Needs Assessment, Coaching/Mentoring, Assessment Centers, Kirkpatrick’s 4-level evaluation, and career succession planning.', keyFormulas: 'Kirkpatrick Levels: Reaction -> Learning -> Behavior -> Results', topicsMapped: 3 },
+            { unitNumber: 4, unitTitle: 'Unit IV: Sustaining Employee Interest', pages: 'pp. 221–296', summary: 'Designs equitable compensation bands, merit pay incentives, statutory welfare, and engagement retention programs.', keyFormulas: 'Compa-Ratio = Actual Pay / Midpoint Salary Grade', topicsMapped: 3 },
+            { unitNumber: 5, unitTitle: 'Unit V: Performance Evaluation and Control Process', pages: 'pp. 297–368', summary: 'Implements BARS, MBO, 360-degree feedback, potential appraisal, promotions/transfers, and statutory grievance redressal.', keyFormulas: 'MBO Alignment Score = sum(Weight_i * KPI_Attainment_i)', topicsMapped: 3 },
+          ],
+        },
+        MB25C11: {
+          subjectCode: 'MB25C11',
+          bookTitle: 'Operations and Supply Chain Management',
+          author: 'Chase, Jacobs & Shankar',
+          edition: '15th Edition · McGraw Hill',
+          fileName: 'Chase_Operations_Mgmt_Scanned_Book.pdf',
+          totalPages: 320,
+          scannedAt: '2026-11-24 03:20 PM',
+          uploadedBy: 'Mrs. GOKILAPRIYA K',
+          overallOverview: 'End-to-end production and service operations reference covering layout optimization, aggregate planning, MRP, Six Sigma DMAIC, and Statistical Process Control.',
+          chapters: [
+            { unitNumber: 1, unitTitle: 'Unit I: Process Design, Six Sigma & Quality Control', pages: 'pp. 1–320', summary: 'Combines process capability ratios (Cp, Cpk), Shewhart control charts (X-bar, R, p), Lean waste elimination, and DMAIC project execution.', keyFormulas: 'Cpk = min((USL - mu)/(3*sigma), (mu - LSL)/(3*sigma))', topicsMapped: 2 },
+          ],
+        },
+        MB25202: {
+          subjectCode: 'MB25202',
+          bookTitle: 'Business Analytics: The Science of Data-Driven Decision Making',
+          author: 'U Dinesh Kumar',
+          edition: '2nd Edition · Wiley',
+          fileName: 'DineshKumar_Business_Analytics_Book.pdf',
+          totalPages: 356,
+          scannedAt: '2026-11-25 04:10 PM',
+          uploadedBy: 'Mrs. GOKILAPRIYA K',
+          overallOverview: 'Practical MBA analytics handbook covering descriptive KPI visual storytelling, multivariate regression, logistic churn classification, RFM clustering, and prescriptive optimization.',
+          chapters: [
+            { unitNumber: 1, unitTitle: 'Unit I: Descriptive & Predictive Analytics', pages: 'pp. 1–356', summary: 'Builds regression models with VIF/Adjusted-R2 diagnostics, ROC-AUC classification evaluation, and KPI dashboard design.', keyFormulas: 'y_hat = b0 + b1*x1 + ... + bk*xk; Precision = TP / (TP + FP)', topicsMapped: 2 },
+          ],
+        },
+      },
+      courseQueries: [
+        {
+          id: 'qry-1',
+          subjectCode: 'MB25C07',
+          topicTitle: '1.4 Simplex Methods (Primal, Penalty & Two-Phase)',
+          studentId: '711925631053',
+          studentName: 'PACKIYARAJ S',
+          question: 'When solving an equality (=) constraint in Two-Phase Simplex, do we eliminate the artificial variable column immediately after its value reaches zero in Phase I?',
+          askedAt: '2026-11-27 11:20 AM',
+          status: 'Pending',
+          reply: '',
+          repliedBy: '',
+          repliedAt: '',
+        },
+        {
+          id: 'qry-2',
+          subjectCode: 'MB25C07',
+          topicTitle: '2.2 MODI / Stepping Stone Optimality & Degeneracy',
+          studentId: '711925631072',
+          studentName: 'SOWMITH S',
+          question: 'In a Transportation problem with degeneracy (allocations < m + n - 1), how do we pick the exact empty cell for placing epsilon?',
+          askedAt: '2026-11-27 02:15 PM',
+          status: 'Pending',
+          reply: '',
+          repliedBy: '',
+          repliedAt: '',
+        },
+        {
+          id: 'qry-3',
+          subjectCode: 'MB25201',
+          topicTitle: '3.4 Operating, Financial & Combined Leverage',
+          studentId: '711925631030',
+          studentName: 'HEMA NANDHINI S',
+          question: 'Why does high Operating Leverage combined with high Financial Leverage magnify EPS volatility during a slight drop in sales?',
+          askedAt: '2026-11-26 04:40 PM',
+          status: 'Pending',
+          reply: '',
+          repliedBy: '',
+          repliedAt: '',
+        },
+        {
+          id: 'qry-4',
+          subjectCode: 'MB25C09',
+          topicTitle: '5.1 Performance Appraisal Methods (BARS, MBO, 360-Degree)',
+          studentId: '711925631060',
+          studentName: 'PRIYADHARSHINI N',
+          question: 'How does BARS reduce rater halo bias compared with traditional Graphic Rating Scales in MBA case scenarios?',
+          askedAt: '2026-11-27 09:50 AM',
+          status: 'Addressed',
+          reply: 'BARS anchors each numerical scale point to concrete observable critical-incident behaviors rather than subjective adjectives, constraining halo and central tendency errors.',
+          repliedBy: 'Mrs. GOKILAPRIYA K',
+          repliedAt: '2026-11-27 10:30 AM',
+        },
+      ],
     };
   }
 
@@ -528,7 +666,7 @@
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) return Object.assign(buildInitialState(), JSON.parse(raw));
-      const legacy = localStorage.getItem('edunova_bs_state_v9') || localStorage.getItem('edunova_bs_state_v8') || localStorage.getItem('edunova_bs_state_v7');
+      const legacy = localStorage.getItem('edunova_bs_state_v10') || localStorage.getItem('edunova_bs_state_v9') || localStorage.getItem('edunova_bs_state_v8') || localStorage.getItem('edunova_bs_state_v7');
       if (legacy) {
         const parsedLegacy = JSON.parse(legacy);
         const fresh = buildInitialState();

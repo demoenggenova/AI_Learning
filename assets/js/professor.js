@@ -36,6 +36,8 @@
     asmtSearch: '',
     asmtLimit: 5,
     asmtGroupFilter: 'All',
+    activationDate: '2026-11-28',
+    activationScope: 'Date',
     courseGroups: {
       MB25C07: ['All Enrolled', 'MBA Batch 2025 - Sec A', 'MBA Batch 2025 - Sec B'],
     },
@@ -231,15 +233,15 @@
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <h6 class="fw-bold mb-0">Syllabus :</h6>
             <div class="d-flex flex-wrap align-items-center gap-2">
-              <label class="btn btn-outline-secondary btn-sm mb-0 cursor-pointer">
+              <label class="btn btn-secondary btn-sm mb-0 cursor-pointer fw-semibold">
                 <i class="bi bi-file-earmark-word me-1"></i>Click to Upload Syllabus
                 <input type="file" accept=".docx" id="sylDocxIn" class="d-none">
               </label>
               <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2.5 py-1.5" style="font-size:11px;">
                 <i class="bi bi-info-circle me-1"></i>NOTE: 1. Only DOCX (.docx) files accepted · 2. Max 100 KB
               </span>
-              <button class="btn btn-navy btn-sm" id="sylGoMaterials"><i class="bi bi-cloud-upload me-1"></i>Upload Course Materials</button>
-              <button class="btn btn-outline-primary btn-sm" id="sylUploadBtn">Upload Syllabus</button>
+              <button class="btn btn-navy btn-sm fw-semibold" id="sylGoMaterials"><i class="bi bi-cloud-upload me-1"></i>Upload Course Materials</button>
+              <button class="btn btn-primary btn-sm fw-semibold" id="sylUploadBtn">Upload Syllabus</button>
             </div>
           </div>
 
@@ -434,7 +436,7 @@
             <div class="fw-semibold">${S.esc(n.title)}</div>
             <div class="text-muted mt-0.5">${S.esc(n.message)}</div>
           </div>`).join('') || '<p class="text-muted small mb-0">No notifications.</p>',
-        '<button class="btn btn-outline-primary btn-sm" id="profMarkRead">Mark All Read</button>',
+        '<button class="btn btn-primary btn-sm" id="profMarkRead">Mark All Read</button>',
         'modal-md'
       );
       const mr = document.getElementById('profMarkRead');
@@ -735,15 +737,6 @@
       this.dashStuPage = Math.min(this.dashStuPage, sPages);
       const pagedStudents = filteredStudents.slice((this.dashStuPage - 1) * sLimit, this.dashStuPage * sLimit);
 
-      // AI Learning Insights Computations
-      const atRiskStudents = studentRows.filter((r) => r.pct < 60 || r.assessmentScore < 75 || r.weakTopics.length > 0);
-      const lowTopicsList = allProgress
-        .filter((p) => p.weakTopics && p.weakTopics.length)
-        .flatMap((p) => p.weakTopics.map((wt) => ({ code: p.subjectCode, topic: wt, score: p.assessmentScore })))
-        .slice(0, 3);
-      const engagedSessions = Math.round(418 * rangeScale);
-      const engagementRate = this.dashDateRange === '7d' ? '89%' : this.dashDateRange === '90d' ? '84%' : '87%';
-
       // Recent Activities Combined Stream
       const rawActivities = [
         ...allItems.slice(0, 4).map((m) => ({
@@ -774,31 +767,37 @@
       ];
       const filteredActivities = rawActivities.filter((act) => this.activityTypeFilter === 'All' || act.cat === this.activityTypeFilter);
 
-      // Charts Calculations
-      const totalMix = Math.max(1, countByType.notes + countByType.ppt + countByType.url + countByType.video);
-      const mixSegments = [
-        { label: 'Notes / Docs', val: countByType.notes, color: '#6366f1' },
-        { label: 'Slides / PDF', val: countByType.ppt, color: '#0ea5e9' },
-        { label: 'Books / URL', val: countByType.url, color: '#f97316' },
-        { label: 'Videos', val: countByType.video, color: '#10b981' },
+      // Hourly Self-Learning Curve Data (6:00am to 12:00am)
+      const dateSeed = String(this.activationDate || '2026-11-28').split('-').reduce((a, b) => a + Number(b || 0), 0);
+      const crsScale = this.activationCourse === 'All' ? 1 : 0.45;
+      const hourlyPoints = [
+        { label: '6:00am', x: 30, count: Math.round((0 + (dateSeed % 2)) * crsScale) },
+        { label: '8:00am', x: 105, count: Math.round((2 + (dateSeed % 3)) * crsScale) },
+        { label: '10:00am', x: 180, count: Math.round((8 + (dateSeed % 4)) * crsScale) },
+        { label: '12:00pm', x: 255, count: Math.max(6, Math.round((42 + (dateSeed % 9)) * crsScale)) },
+        { label: '2:00pm', x: 330, count: Math.round((10 + (dateSeed % 5)) * crsScale) },
+        { label: '4:00pm', x: 405, count: Math.round((5 + (dateSeed % 4)) * crsScale) },
+        { label: '6:00pm', x: 480, count: Math.round((7 + (dateSeed % 5)) * crsScale) },
+        { label: '8:00pm', x: 555, count: Math.round((12 + (dateSeed % 6)) * crsScale) },
+        { label: '10:00pm', x: 630, count: Math.round((4 + (dateSeed % 3)) * crsScale) },
+        { label: '12:00am', x: 705, count: 0 },
       ];
-      const buildDonut = (segs) => {
-        let offset = 25;
-        const sum = Math.max(1, segs.reduce((a, b) => a + b.val, 0));
-        return segs.map((s) => {
-          const dash = (s.val / sum) * 100;
-          const el = `<circle cx="18" cy="18" r="14" fill="transparent" stroke="${s.color}" stroke-width="5" stroke-dasharray="${dash} ${100 - dash}" stroke-dashoffset="${offset}"></circle>`;
-          offset -= dash;
-          return el;
-        }).join('');
+      const maxHourCount = Math.max(10, ...hourlyPoints.map((pt) => pt.count));
+      hourlyPoints.forEach((pt) => {
+        pt.y = Math.round(145 - (pt.count / maxHourCount) * 120);
+      });
+      const buildSmoothCurve = (pts) => {
+        if (!pts.length) return '';
+        let d = `M ${pts[0].x} ${pts[0].y}`;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const xc = (pts[i].x + pts[i + 1].x) / 2;
+          d += ` C ${xc} ${pts[i].y}, ${xc} ${pts[i + 1].y}, ${pts[i + 1].x} ${pts[i + 1].y}`;
+        }
+        return d;
       };
-      const compColors = ['#2563eb', '#0ea5e9', '#10b981', '#f59e0b', '#6366f1'];
-      const compSegments = courseCards.map((x, i) => ({
-        label: `${x.course.subjectCode}`,
-        val: Math.max(8, x.stats.avgCompletion || 15),
-        rawPct: x.stats.avgCompletion,
-        color: compColors[i % compColors.length],
-      }));
+      const hourCurvePath = buildSmoothCurve(hourlyPoints);
+      const hourAreaPath = `${hourCurvePath} L ${hourlyPoints[hourlyPoints.length - 1].x} 145 L ${hourlyPoints[0].x} 145 Z`;
+
       const sortedStackCards = this.stackSortMode === 'attention'
         ? [...courseCards].sort((a, b) => a.stats.avgCompletion - b.stats.avgCompletion)
         : courseCards;
@@ -806,12 +805,12 @@
       const sSortIcon = (k) => (this.dashStuSortKey === k ? (this.dashStuSortDir === 'asc' ? ' ↑' : ' ↓') : '');
 
       container.innerHTML = `
-        <!-- Greeting, Date Range Filters & Format Strip -->
+        <!-- Greeting & Format Strip (Date Range & KPI Cards Removed) -->
         <div class="welcome-strip p-3 p-md-4 mb-4">
-          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
               <h4 class="fw-bold mb-1">Welcome, ${S.esc(u.name)}</h4>
-              <p class="text-muted small mb-0">Upload syllabus materials, track AI learning insights, and manage student assessments across connected courses.</p>
+              <p class="text-muted small mb-0">Upload syllabus materials, track student engagement hours, and manage assessments across connected courses.</p>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
               <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-2"><i class="bi bi-file-earmark-text me-1"></i>DOCS ${String(countByType.notes).padStart(2, '0')}</span>
@@ -820,52 +819,9 @@
               <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2.5 py-2"><i class="bi bi-link-45deg me-1"></i>Refs/URL ${String(countByType.url).padStart(2, '0')}</span>
             </div>
           </div>
-
-          <!-- Global Date Range Filter Bar -->
-          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2.5 border-top small">
-            <div class="d-flex flex-wrap align-items-center gap-1.5">
-              <span class="text-muted fw-semibold me-1"><i class="bi bi-calendar-range me-1"></i>Date Range:</span>
-              ${[
-                ['7d', 'Last 7 Days'],
-                ['30d', 'Last 30 Days'],
-                ['90d', 'Last 90 Days'],
-                ['custom', 'Custom Range'],
-              ].map(([id, lbl]) => `
-                <button class="btn btn-sm ${this.dashDateRange === id ? 'btn-navy' : 'btn-outline-secondary'} dr-pill-btn" data-dr="${id}">${lbl}</button>
-              `).join('')}
-              ${this.dashDateRange === 'custom' ? `
-                <div class="d-inline-flex flex-wrap align-items-center gap-1.5 ms-sm-2">
-                  <input type="date" class="form-control form-control-sm" id="drStartIn" value="${S.esc(this.dashDateStart)}" style="width:135px;">
-                  <span class="text-muted">to</span>
-                  <input type="date" class="form-control form-control-sm" id="drEndIn" value="${S.esc(this.dashDateEnd)}" style="width:135px;">
-                </div>` : ''}
-            </div>
-            <span class="text-muted">Showing metrics for: <strong class="text-primary">${S.esc(rangeLabels[this.dashDateRange] || 'Last 30 Days')}</strong></span>
-          </div>
         </div>
 
-        <!-- 5 Balanced KPI Cards -->
-        <div class="row g-3 mb-4">
-          ${[
-            ['My Courses', String(courses.length).padStart(2, '0'), 'Allocated Subjects', 'bi-book', 'bg-primary-subtle text-primary'],
-            ['Total Topics', totalTopics, 'Across Course Units', 'bi-list-check', 'bg-warning-subtle text-warning'],
-            ['Topics With Materials', topicsWithMat, 'Published & Grounded', 'bi-folder2-open', 'bg-info-subtle text-info'],
-            ['Total Students', uniqueStudents, 'Unique Enrolled Students', 'bi-people', 'bg-success-subtle text-success'],
-            ['Average Completed', `${avgCompletedPct}%`, 'Cohort Course Progress', 'bi-graph-up-arrow', 'bg-primary-subtle text-primary'],
-          ].map(([lbl, val, sub, ic, cls]) => `
-            <div class="col-6 col-md-4 col-xl">
-              <div class="saas-card p-3 h-100 d-flex justify-content-between align-items-start gap-2">
-                <div>
-                  <div class="text-muted fw-semibold" style="font-size:11.5px;">${lbl}</div>
-                  <div class="fs-3 fw-bold mt-1 lh-1">${val}</div>
-                  <div class="text-muted mt-1" style="font-size:11px;">${sub}</div>
-                </div>
-                <div class="kpi-icon ${cls} shrink-0"><i class="bi ${ic}"></i></div>
-              </div>
-            </div>`).join('')}
-        </div>
-
-        <!-- Over All Course Updation Table (Improved Alignment, Sorting & Filtering) -->
+        <!-- Over All Course Updation Table -->
         <div class="saas-card p-3 p-md-4 mb-4">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div>
@@ -896,7 +852,7 @@
                   <th class="cursor-pointer dc-sort" data-k="sem">Sem - Section${cSortIcon('sem')}</th>
                   <th class="cursor-pointer dc-sort" data-k="matPct">Course material uploaded${cSortIcon('matPct')}</th>
                   <th class="cursor-pointer dc-sort" data-k="lastDate">Last uploaded date and time${cSortIcon('lastDate')}</th>
-                  <th>Action</th>
+                  <th class="text-center">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -915,11 +871,11 @@
                       </div>
                     </td>
                     <td class="text-muted text-nowrap" style="font-size:12px;">${S.esc(stats.lastDate)}</td>
-                    <td>
+                    <td class="text-center">
                       <div class="staff-action-line">
-                        <button class="staff-action-link act-syllabus" data-code="${course.subjectCode}"><i class="bi bi-journal-text"></i>Course Syllabus</button>
-                        <button class="staff-action-link act-materials" data-code="${course.subjectCode}"><i class="bi bi-cloud-arrow-up"></i>Materials Upload</button>
-                        <button class="staff-action-link act-assessments" data-code="${course.subjectCode}"><i class="bi bi-clipboard2-check"></i>Manage Assessments</button>
+                        <button class="staff-action-filled staff-act-navy act-syllabus" data-code="${course.subjectCode}"><i class="bi bi-journal-text"></i>Course Syllabus</button>
+                        <button class="staff-action-filled staff-act-crimson act-materials" data-code="${course.subjectCode}"><i class="bi bi-cloud-arrow-up"></i>Materials Upload</button>
+                        <button class="staff-action-filled staff-act-indigo act-assessments" data-code="${course.subjectCode}"><i class="bi bi-clipboard2-check"></i>Manage Assessments</button>
                       </div>
                     </td>
                   </tr>`).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">No courses match your search.</td></tr>'}
@@ -930,51 +886,26 @@
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top mt-2 small text-muted">
             <span>Showing ${filteredCourses.length ? (this.dashCoursePage - 1) * cLimit + 1 : 0} to ${Math.min(filteredCourses.length, this.dashCoursePage * cLimit)} of ${filteredCourses.length} entries</span>
             <div class="btn-group btn-group-sm">
-              <button class="btn btn-outline-secondary dc-pg" data-p="${this.dashCoursePage - 1}" ${this.dashCoursePage <= 1 ? 'disabled' : ''}>‹</button>
-              <button class="btn btn-navy disabled">${this.dashCoursePage}</button>
-              <button class="btn btn-outline-secondary dc-pg" data-p="${this.dashCoursePage + 1}" ${this.dashCoursePage >= cPages ? 'disabled' : ''}>›</button>
+              <button class="btn btn-secondary dc-pg" data-p="${this.dashCoursePage - 1}" ${this.dashCoursePage <= 1 ? 'disabled' : ''}>‹</button>
+              <button class="btn btn-primary disabled">${this.dashCoursePage}</button>
+              <button class="btn btn-secondary dc-pg" data-p="${this.dashCoursePage + 1}" ${this.dashCoursePage >= cPages ? 'disabled' : ''}>›</button>
             </div>
           </div>
         </div>
 
-        <!-- Analytics Grid Row 1: Material Storage, Assessment Completion, Over All Student Completion -->
+        <!-- Analytics Grid Row: Assessment Completion & Most Active Self-Learning Hours -->
         <div class="row g-4 mb-4">
-          <div class="col-lg-4">
-            <div class="saas-card p-4 h-100 d-flex flex-column justify-content-between">
-              <div>
-                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
-                  <h6 class="fw-bold mb-0">Material Storage</h6>
-                  <select class="form-select form-select-sm w-auto" id="storageCrsSel" style="font-size:11.5px;">
-                    <option value="All">All Courses</option>
-                    ${courses.map((c) => `<option value="${c.subjectCode}" ${this.storageCourseFilter === c.subjectCode ? 'selected' : ''}>${c.subjectCode}</option>`).join('')}
-                  </select>
-                </div>
-                <div class="d-flex justify-content-between small mb-1"><span class="text-muted">Used storage</span><strong>${storage.usedMb} MB / ${storage.maxMb} MB</strong></div>
-                <div class="progress mb-3" style="height:7px;"><div class="progress-bar bg-primary" style="width:${storage.pct}%"></div></div>
-              </div>
-              <div class="d-flex flex-wrap align-items-center justify-content-center gap-3 my-2">
-                <svg viewBox="0 0 36 36" width="132" height="132" aria-label="Material Storage Distribution" class="chart-drill-item drill-mix-all">
-                  ${buildDonut(mixSegments)}
-                  <text x="18" y="19.5" text-anchor="middle" font-size="5" font-weight="700" fill="currentColor">${totalMix}</text>
-                </svg>
-                <div class="vstack gap-1.5 small">
-                  ${mixSegments.map((s) => `<div class="d-flex align-items-center gap-2 chart-drill-item px-1.5 py-0.5 rounded drill-mix-seg" data-seg="${S.esc(s.label)}"><span class="rounded-circle d-inline-block" style="width:9px;height:9px;background:${s.color};"></span><span class="text-muted">${s.label}:</span><strong>${s.val}</strong></div>`).join('')}
-                </div>
-              </div>
-            </div>
-          </div>
-
           <div class="col-lg-4">
             <div class="saas-card p-4 h-100 d-flex flex-column justify-content-between">
               <div>
                 <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
                   <h6 class="fw-bold mb-0">Assessment Completion</h6>
                   <div class="btn-group btn-group-sm">
-                    <button class="btn ${this.asmtChartMode === 'score' ? 'btn-navy' : 'btn-outline-secondary'} ac-mode-btn" data-m="score" style="font-size:11px;">Score</button>
-                    <button class="btn ${this.asmtChartMode === 'count' ? 'btn-navy' : 'btn-outline-secondary'} ac-mode-btn" data-m="count" style="font-size:11px;">Count</button>
+                    <button class="btn ${this.asmtChartMode === 'score' ? 'btn-primary' : 'btn-secondary'} ac-mode-btn" data-m="score" style="font-size:11px;">Score</button>
+                    <button class="btn ${this.asmtChartMode === 'count' ? 'btn-primary' : 'btn-secondary'} ac-mode-btn" data-m="count" style="font-size:11px;">Count</button>
                   </div>
                 </div>
-                <p class="text-muted small mb-2">Click any bar to view course assessments</p>
+                <p class="text-muted small mb-2">Click any bar to view student register numbers &amp; marks</p>
               </div>
               <div class="vbar-chart">
                 ${courseCards.map(({ course, stats }) => {
@@ -982,9 +913,9 @@
                   const hPx = this.asmtChartMode === 'count' ? Math.max(24, val * 42) : Math.round(val * 1.15);
                   const lbl = this.asmtChartMode === 'count' ? `${val}` : `${val}%`;
                   return `
-                    <div class="vbar-col chart-drill-item drill-asmt-bar" data-code="${course.subjectCode}" title="Click to view ${course.subjectCode} assessment details">
+                    <div class="vbar-col chart-drill-item drill-asmt-bar" data-code="${course.subjectCode}" title="Click to view ${course.subjectCode} student marks">
                       <small class="fw-semibold text-primary mb-1" style="font-size:10.5px;">${lbl}</small>
-                      <div class="vbar-stick bg-primary" style="height:${hPx}px;width:22px;"></div>
+                      <div class="vbar-stick bg-primary" style="height:${hPx}px;width:24px;"></div>
                       <small class="text-muted mt-1" style="font-size:10.5px;">${S.esc(course.subjectCode)}</small>
                     </div>`;
                 }).join('')}
@@ -992,235 +923,118 @@
             </div>
           </div>
 
-          <div class="col-lg-4">
-            <div class="saas-card p-4 h-100 d-flex flex-column justify-content-between">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <h6 class="fw-bold mb-0">Over All Student Completion</h6>
-                <span class="text-muted" style="font-size:11px;">Click slice</span>
+          <div class="col-lg-8">
+            <div class="saas-card p-4 h-100 act-hours-card">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                  <h6 class="fw-bold mb-0">Most Active Self-Learning Hours</h6>
+                  <small class="text-muted">Hover chart curve for hourly active student count · Click node for roster</small>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <select class="form-select form-select-sm w-auto" id="actCourseSel">
+                    <option value="All">All Courses</option>
+                    ${courses.map((c) => `<option value="${c.subjectCode}" ${this.activationCourse === c.subjectCode ? 'selected' : ''}>${c.subjectCode}</option>`).join('')}
+                  </select>
+                  <select class="form-select form-select-sm w-auto" id="actScopeSel">
+                    <option value="Date" ${this.activationScope === 'Date' ? 'selected' : ''}>Date</option>
+                    <option value="Week" ${this.activationScope === 'Week' ? 'selected' : ''}>Week</option>
+                  </select>
+                  <input type="date" class="form-control form-control-sm" id="actDateIn" value="${S.esc(this.activationDate)}" style="width:142px;">
+                  <button type="button" class="btn btn-primary btn-sm" id="actDateFilterBtn" title="Apply Date Filter"><i class="bi bi-funnel-fill"></i></button>
+                </div>
               </div>
-              <div class="d-flex align-items-center justify-content-center my-2">
-                <svg viewBox="0 0 36 36" width="132" height="132" aria-label="Overall Student Completion" class="chart-drill-item drill-comp-all">
-                  ${buildDonut(compSegments)}
-                  <circle cx="18" cy="18" r="10.5" fill="var(--bg-surface, #fff)"></circle>
-                  <text x="18" y="19.5" text-anchor="middle" font-size="5.2" font-weight="700" fill="currentColor">${avgCompletedPct}%</text>
+              <div class="act-hours-wrap" id="actHoursWrap">
+                <div class="act-hour-tooltip d-none" id="actHourTooltip"></div>
+                <svg viewBox="0 0 740 175" class="w-100" style="height:185px;" aria-label="Most Active Self-Learning Hours">
+                  <defs>
+                    <linearGradient id="actCrimsonGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#c8102e" stop-opacity="0.34"/>
+                      <stop offset="100%" stop-color="#c8102e" stop-opacity="0.02"/>
+                    </linearGradient>
+                  </defs>
+                  <line x1="20" y1="145" x2="720" y2="145" stroke="#e2e8f0" stroke-width="1"/>
+                  <line x1="20" y1="95" x2="720" y2="95" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="3 3"/>
+                  <line x1="20" y1="45" x2="720" y2="45" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="3 3"/>
+                  <path d="${hourAreaPath}" fill="url(#actCrimsonGrad)" />
+                  <path d="${hourCurvePath}" fill="none" stroke="#c8102e" stroke-width="2.6" stroke-linecap="round" />
+                  ${hourlyPoints.map((pt) => `
+                    <g class="act-hour-hit" data-hour="${pt.label}" data-cnt="${pt.count}" data-x="${pt.x}" data-y="${pt.y}">
+                      <rect x="${pt.x - 28}" y="10" width="56" height="145" fill="transparent"></rect>
+                      <circle cx="${pt.x}" cy="${pt.y}" r="${pt.count > 0 ? 4.5 : 3}" fill="${pt.count > 0 ? '#c8102e' : '#cbd5e1'}" stroke="#ffffff" stroke-width="1.8"></circle>
+                      <text x="${pt.x}" y="164" text-anchor="middle" font-size="10.5" fill="#64748b">${pt.label}</text>
+                    </g>`).join('')}
                 </svg>
               </div>
-              <div class="d-flex flex-wrap justify-content-center gap-x-2 gap-y-1 small">
-                ${compSegments.map((s) => `<span class="d-inline-flex align-items-center gap-1 me-2 chart-drill-item px-1.5 py-0.5 rounded drill-comp-crs" data-code="${S.esc(s.label)}"><span class="rounded-circle d-inline-block" style="width:8px;height:8px;background:${s.color};"></span><span class="text-muted">${S.esc(s.label)}</span><strong>(${s.rawPct}%)</strong></span>`).join('')}
-              </div>
             </div>
           </div>
         </div>
 
-        <!-- Analytics Grid Row 2: Student Activation & Course Metrics Breakdown -->
-        <div class="row g-4 mb-4">
-          <div class="col-lg-6">
-            <div class="saas-card p-4 h-100">
-              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <div>
-                  <h6 class="fw-bold mb-0">Student Activation</h6>
-                  <small class="text-muted">${S.esc(rangeLabels[this.dashDateRange])} · Click weekday node to drill down</small>
-                </div>
-                <select class="form-select form-select-sm w-auto mw-100" id="actCourseSel">
-                  <option value="All">All courses</option>
-                  ${courses.map((c) => `<option value="${c.subjectCode}" ${this.activationCourse === c.subjectCode ? 'selected' : ''}>${c.subjectCode} — ${S.esc(c.subjectName)}</option>`).join('')}
-                </select>
-              </div>
-              <svg viewBox="0 0 420 155" class="w-100" style="height:155px;" aria-label="Student Activation Weekly Chart">
-                <defs>
-                  <linearGradient id="actGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#2563eb" stop-opacity="0.28"/>
-                    <stop offset="100%" stop-color="#2563eb" stop-opacity="0.02"/>
-                  </linearGradient>
-                </defs>
-                <line x1="25" y1="125" x2="405" y2="125" stroke="#e2e8f0" stroke-width="1"/>
-                <line x1="25" y1="85" x2="405" y2="85" stroke="#f1f5f9" stroke-width="1"/>
-                <line x1="25" y1="45" x2="405" y2="45" stroke="#f1f5f9" stroke-width="1"/>
-                <path d="M 35 118 C 80 112, 115 92, 155 62 C 195 32, 225 26, 260 54 C 295 82, 335 104, 395 112 L 395 125 L 35 125 Z" fill="url(#actGrad)" />
-                <path d="M 35 118 C 80 112, 115 92, 155 62 C 195 32, 225 26, 260 54 C 295 82, 335 104, 395 112" fill="none" stroke="#2563eb" stroke-width="2.5" />
-                ${[['Mo', 35, 118, 42], ['Tu', 95, 102, 64], ['We', 155, 62, 108], ['Th', 215, 34, 146], ['Fr', 275, 62, 112], ['Sa', 335, 96, 58], ['Su', 395, 112, 34]].map(([d, x, y, baseCnt]) => {
-                  const cnt = Math.round(baseCnt * rangeScale);
+        <!-- Over All Course Metrics Breakdown (Topics Available vs Topics Uploaded) -->
+        <div class="saas-card p-3 p-md-4 mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h6 class="fw-bold mb-0">Over All Course Metrics Breakdown</h6>
+              <small class="text-muted">Topics Available vs Topics Uploaded per course · Click any course to drill down</small>
+            </div>
+            <select class="form-select form-select-sm w-auto" id="stackSortSel" style="font-size:11.5px;">
+              <option value="all" ${this.stackSortMode === 'all' ? 'selected' : ''}>All Courses</option>
+              <option value="attention" ${this.stackSortMode === 'attention' ? 'selected' : ''}>Lowest Upload Coverage First</option>
+            </select>
+          </div>
+          ${(() => {
+            const maxT = Math.max(1, ...sortedStackCards.map((x) => x.stats.topics.length));
+            return `
+              <div class="row g-3 small">
+                ${sortedStackCards.map(({ course, stats }) => {
+                  const availW = Math.max(6, Math.round((stats.topics.length / maxT) * 100));
+                  const upW = stats.coveredCount > 0 ? Math.max(5, Math.round((stats.coveredCount / maxT) * 100)) : 0;
                   return `
-                  <g class="chart-drill-item drill-act-day" data-day="${d}" data-cnt="${cnt}">
-                    <circle cx="${x}" cy="${y}" r="5" fill="#2563eb" stroke="#ffffff" stroke-width="2"></circle>
-                    <text x="${x}" y="143" text-anchor="middle" font-size="11" fill="#64748b">${d}</text>
-                  </g>`;
+                    <div class="col-lg-6">
+                      <div class="border rounded-3 p-2.5 chart-drill-item hover-bg drill-stack-crs h-100" data-code="${course.subjectCode}">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
+                          <span class="fw-semibold">${S.esc(course.subjectCode)} · ${S.esc(course.subjectName)}</span>
+                          <div class="d-flex flex-wrap gap-1">
+                            <span class="badge bg-dark text-white">Available: ${stats.topics.length}</span>
+                            <span class="badge bg-primary text-white">Uploaded: ${stats.coveredCount} (${stats.materialPct}%)</span>
+                          </div>
+                        </div>
+                        <div class="vstack gap-1.5">
+                          <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted" style="width:98px;font-size:11px;">Topics Available</span>
+                            <div class="progress flex-grow-1" style="height:8px;">
+                              <div class="progress-bar bg-dark" style="width:${availW}%" title="${stats.topics.length} Topics Available"></div>
+                            </div>
+                            <strong style="width:24px;text-align:right;font-size:11px;">${stats.topics.length}</strong>
+                          </div>
+                          <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted" style="width:98px;font-size:11px;">Topics Uploaded</span>
+                            <div class="progress flex-grow-1" style="height:8px;">
+                              <div class="progress-bar bg-primary" style="width:${upW}%" title="${stats.coveredCount} Topics Uploaded"></div>
+                            </div>
+                            <strong class="text-primary" style="width:24px;text-align:right;font-size:11px;">${stats.coveredCount}</strong>
+                          </div>
+                        </div>
+                      </div>
+                    </div>`;
                 }).join('')}
-              </svg>
-            </div>
-          </div>
-
-          <div class="col-lg-6">
-            <div class="saas-card p-4 h-100">
-              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <div>
-                  <h6 class="fw-bold mb-0">Over All Course Metrics Breakdown</h6>
-                  <small class="text-muted">Click any course bar to drill down</small>
-                </div>
-                <select class="form-select form-select-sm w-auto" id="stackSortSel" style="font-size:11.5px;">
-                  <option value="all" ${this.stackSortMode === 'all' ? 'selected' : ''}>All Courses</option>
-                  <option value="attention" ${this.stackSortMode === 'attention' ? 'selected' : ''}>Lowest Completion First</option>
-                </select>
-              </div>
-              <div class="vstack gap-2.5 small">
-                ${sortedStackCards.map(({ course, stats }) => `
-                  <div class="chart-drill-item p-1.5 rounded hover-bg drill-stack-crs" data-code="${course.subjectCode}">
-                    <div class="d-flex justify-content-between mb-1">
-                      <span class="fw-semibold">${S.esc(course.subjectCode)} · ${S.esc(course.subjectName)}</span>
-                      <span class="text-muted">${stats.avgCompletion}% comp · ${stats.materialPct}% mat · ${stats.avgScore || 75}% score</span>
-                    </div>
-                    <div class="progress" style="height:10px;">
-                      <div class="progress-bar bg-primary" style="width:${Math.round(stats.avgCompletion * 0.35)}%" title="Course Completion ${stats.avgCompletion}%"></div>
-                      <div class="progress-bar bg-warning" style="width:${Math.round(stats.materialPct * 0.3)}%" title="Material Uploaded ${stats.materialPct}%"></div>
-                      <div class="progress-bar bg-info" style="width:${Math.round((stats.avgScore || 75) * 0.3)}%" title="Assessment ${stats.avgScore || 75}%"></div>
-                    </div>
-                  </div>`).join('')}
-              </div>
-              <div class="d-flex flex-wrap gap-3 small text-muted mt-3 pt-2 border-top">
-                <span><span class="badge bg-primary">&nbsp;</span> Course Completion</span>
-                <span><span class="badge bg-warning">&nbsp;</span> Material Uploaded</span>
-                <span><span class="badge bg-info">&nbsp;</span> Assessment Score</span>
-              </div>
-            </div>
+              </div>`;
+          })()}
+          <div class="d-flex flex-wrap gap-3 small text-muted mt-3 pt-2 border-top">
+            <span><span class="badge bg-dark">&nbsp;</span> Topics Available</span>
+            <span><span class="badge bg-primary">&nbsp;</span> Topics Uploaded</span>
           </div>
         </div>
 
-        <!-- AI Learning Insights Section -->
+        <!-- Student Performance Table -->
         <div class="saas-card p-3 p-md-4 mb-4">
-          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <div>
-              <h6 class="fw-bold mb-0"><i class="bi bi-stars text-primary me-1"></i>AI Learning Insights</h6>
-              <small class="text-muted">Automated cohort risk detection, engagement signals, weak topics, and recommended interventions (${S.esc(rangeLabels[this.dashDateRange])})</small>
-            </div>
-            <span class="status-pill status-indigo">Live Cohort Analysis</span>
-          </div>
-          <div class="row g-3 small">
-            <!-- 1. Students At Risk -->
-            <div class="col-md-6 col-xl-3">
-              <div class="border rounded-4 p-3 h-100 d-flex flex-column justify-content-between bg-light">
-                <div>
-                  <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="fw-bold text-danger"><i class="bi bi-exclamation-triangle me-1"></i>Students At Risk</span>
-                    <span class="badge bg-danger-subtle text-danger">${atRiskStudents.length}</span>
-                  </div>
-                  <div class="vstack gap-1.5">
-                    ${atRiskStudents.slice(0, 2).map((r) => `
-                      <div class="bg-white border rounded-3 p-2 d-flex justify-content-between align-items-center">
-                        <div>
-                          <div class="fw-semibold">${S.esc(r.studentName)}</div>
-                          <div class="text-muted" style="font-size:11px;">${r.pct}% comp · ${r.assessmentScore}% score</div>
-                        </div>
-                        <button class="btn btn-outline-danger btn-sm py-0 px-2 ai-risk-prof" data-sid="${r.studentId}">View</button>
-                      </div>`).join('') || '<div class="text-success">No students flagged at risk.</div>'}
-                  </div>
-                </div>
-                <div class="text-muted mt-2" style="font-size:11px;">Flagged when completion &lt; 60% or weak topic alert active.</div>
-              </div>
-            </div>
-
-            <!-- 2. Learning Engagement -->
-            <div class="col-md-6 col-xl-3">
-              <div class="border rounded-4 p-3 h-100 d-flex flex-column justify-content-between bg-light">
-                <div>
-                  <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="fw-bold text-primary"><i class="bi bi-activity me-1"></i>Learning Engagement</span>
-                    <span class="badge bg-primary-subtle text-primary">${engagementRate}</span>
-                  </div>
-                  <div class="fs-4 fw-bold text-dark mb-1">${engagedSessions} Sessions</div>
-                  <p class="text-muted mb-2" style="font-size:11.5px;">Peak activity on <strong>Thursday</strong> · Avg session 28 mins across notes, video &amp; AI Tutor.</p>
-                </div>
-                <div class="progress" style="height:6px;"><div class="progress-bar bg-primary" style="width:${engagementRate}"></div></div>
-              </div>
-            </div>
-
-            <!-- 3. Low Performing Topics -->
-            <div class="col-md-6 col-xl-3">
-              <div class="border rounded-4 p-3 h-100 d-flex flex-column justify-content-between bg-light">
-                <div>
-                  <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="fw-bold text-warning"><i class="bi bi-graph-down-arrow me-1"></i>Low Performing Topics</span>
-                    <span class="badge bg-warning-subtle text-warning">${lowTopicsList.length}</span>
-                  </div>
-                  <div class="vstack gap-1.5">
-                    ${lowTopicsList.map((wt) => `
-                      <div class="bg-white border rounded-3 p-2 d-flex justify-content-between align-items-center gap-1">
-                        <div class="text-truncate">
-                          <div class="fw-semibold text-truncate">${S.esc(wt.topic)}</div>
-                          <div class="text-muted" style="font-size:11px;">${S.esc(wt.code)} · Avg ${wt.score}%</div>
-                        </div>
-                        <button class="btn btn-outline-warning btn-sm py-0 px-2 shrink-0 ai-low-mat" data-code="${wt.code}">Fix</button>
-                      </div>`).join('') || '<div class="text-success">All topics above 75% benchmark.</div>'}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 4. AI Recommended Actions -->
-            <div class="col-md-6 col-xl-3">
-              <div class="border rounded-4 p-3 h-100 d-flex flex-column justify-content-between bg-light">
-                <div>
-                  <div class="fw-bold text-success mb-2"><i class="bi bi-lightbulb me-1"></i>AI Recommended Actions</div>
-                  <div class="vstack gap-1.5">
-                    <div class="bg-white border rounded-3 p-2 d-flex justify-content-between align-items-center gap-2">
-                      <span style="font-size:11.5px;">Upload revision notes for <strong>MB25C07 Simplex &amp; Duality</strong></span>
-                      <button class="btn btn-navy btn-sm py-0 px-2 shrink-0 act-materials" data-code="MB25C07">Upload</button>
-                    </div>
-                    <div class="bg-white border rounded-3 p-2 d-flex justify-content-between align-items-center gap-2">
-                      <span style="font-size:11.5px;">Schedule quiz on <strong>MB25201 Capital Budgeting</strong></span>
-                      <button class="btn btn-outline-primary btn-sm py-0 px-2 shrink-0 act-assessments" data-code="MB25201">Assess</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Recent Activities Section -->
-        <div class="saas-card p-3 p-md-4 mb-4">
-          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <div>
-              <h6 class="fw-bold mb-0"><i class="bi bi-clock-history text-primary me-1"></i>Recent Activities</h6>
-              <small class="text-muted">Material uploads, assessment activity, and student learning milestones</small>
-            </div>
-            <div class="d-flex flex-wrap gap-1.5">
-              ${['All', 'Materials', 'Assessments', 'Student Learning'].map((cat) => `
-                <button class="btn btn-sm ${this.activityTypeFilter === cat ? 'btn-navy' : 'btn-outline-secondary'} act-flt-btn" data-cat="${cat}">${cat}</button>
-              `).join('')}
-            </div>
-          </div>
-          <div class="row g-2.5 small">
-            ${filteredActivities.slice(0, 6).map((a) => `
-              <div class="col-md-6">
-                <div class="border rounded-3 p-2.5 d-flex justify-content-between align-items-center gap-2">
-                  <div class="d-flex align-items-center gap-2.5 min-w-0">
-                    <div class="rounded-circle bg-light border d-flex align-items-center justify-content-center shrink-0" style="width:32px;height:32px;"><i class="bi ${a.icon}"></i></div>
-                    <div class="min-w-0">
-                      <div class="fw-semibold text-truncate">${S.esc(a.title)}</div>
-                      <div class="text-muted text-truncate" style="font-size:11.5px;">${S.esc(a.meta)}</div>
-                    </div>
-                  </div>
-                  <div class="text-end shrink-0">
-                    <div class="text-muted" style="font-size:11px;">${S.esc(a.time)}</div>
-                    ${a.actionSid
-                      ? `<button class="btn btn-link btn-sm p-0 text-decoration-none ra-open-stu" data-sid="${a.actionSid}" data-code="${a.actionCode}" style="font-size:11px;">View Student</button>`
-                      : `<button class="btn btn-link btn-sm p-0 text-decoration-none ${a.cat === 'Assessments' ? 'act-assessments' : 'act-materials'}" data-code="${a.actionCode}" style="font-size:11px;">Open</button>`}
-                  </div>
-                </div>
-              </div>`).join('') || '<div class="col-12 text-muted">No activities in this category.</div>'}
-          </div>
-        </div>
-
-        <!-- Student Performance Table (Deduplicated Unique Students + Sort, Filter, Profile & Excel/PDF Export) -->
-        <div class="saas-card p-3 p-md-4">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div>
               <h6 class="fw-bold mb-0">Student Performance</h6>
               <small class="text-muted">Unique enrolled students synced with course completion &amp; assessment scores (${filteredStudents.length} students)</small>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
-              <button class="btn btn-outline-success btn-sm" id="dsExportExcel"><i class="bi bi-file-earmark-excel me-1"></i>Export Excel</button>
-              <button class="btn btn-outline-danger btn-sm" id="dsExportPdf"><i class="bi bi-file-earmark-pdf me-1"></i>Export PDF</button>
+              <button class="btn btn-success btn-sm fw-semibold" id="dsExportExcel"><i class="bi bi-file-earmark-excel me-1"></i>Export Excel</button>
+              <button class="btn btn-danger btn-sm fw-semibold" id="dsExportPdf"><i class="bi bi-file-earmark-pdf me-1"></i>Export PDF</button>
             </div>
           </div>
 
@@ -1267,7 +1081,6 @@
                   <th class="cursor-pointer ds-sort" data-k="score">Avg Score${sSortIcon('score')}</th>
                   <th>Last Activity Topic</th>
                   <th class="cursor-pointer ds-sort" data-k="perf">Performance${sSortIcon('perf')}</th>
-                  <th class="text-end">Profile</th>
                 </tr>
               </thead>
               <tbody>
@@ -1287,8 +1100,7 @@
                     <td class="fw-bold">${r.assessmentScore}%</td>
                     <td class="text-muted">${S.esc(r.lastTopic)}</td>
                     <td><span class="status-pill ${r.perfLabel === 'On Track' ? 'status-success' : 'status-warning'}">${r.perfLabel}</span></td>
-                    <td class="text-end"><button class="btn btn-outline-primary btn-sm py-0 px-2 stu-prof-btn" data-sid="${r.studentId}" data-code="${this.dashStuCourse === 'All' ? 'All' : r.focusCode}">Profile</button></td>
-                  </tr>`).join('') || '<tr><td colspan="10" class="text-center text-muted py-4">No student records match your filters.</td></tr>'}
+                  </tr>`).join('') || '<tr><td colspan="9" class="text-center text-muted py-4">No student records match your filters.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -1296,19 +1108,47 @@
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top mt-2 small text-muted">
             <span>Showing ${filteredStudents.length ? (this.dashStuPage - 1) * sLimit + 1 : 0} to ${Math.min(filteredStudents.length, this.dashStuPage * sLimit)} of ${filteredStudents.length} entries</span>
             <div class="btn-group btn-group-sm">
-              <button class="btn btn-outline-secondary ds-pg" data-p="${this.dashStuPage - 1}" ${this.dashStuPage <= 1 ? 'disabled' : ''}>‹</button>
-              <button class="btn btn-navy disabled">${this.dashStuPage}</button>
-              <button class="btn btn-outline-secondary ds-pg" data-p="${this.dashStuPage + 1}" ${this.dashStuPage >= sPages ? 'disabled' : ''}>›</button>
+              <button class="btn btn-secondary ds-pg" data-p="${this.dashStuPage - 1}" ${this.dashStuPage <= 1 ? 'disabled' : ''}>‹</button>
+              <button class="btn btn-primary disabled">${this.dashStuPage}</button>
+              <button class="btn btn-secondary ds-pg" data-p="${this.dashStuPage + 1}" ${this.dashStuPage >= sPages ? 'disabled' : ''}>›</button>
             </div>
           </div>
-        </div>`;
+        </div>
 
-      // Date Range Filters
-      container.querySelectorAll('.dr-pill-btn').forEach((b) => (b.onclick = () => { this.dashDateRange = b.dataset.dr; rerender(); }));
-      const drS = document.getElementById('drStartIn');
-      const drE = document.getElementById('drEndIn');
-      if (drS) drS.onchange = (e) => { this.dashDateStart = e.target.value; rerender(); };
-      if (drE) drE.onchange = (e) => { this.dashDateEnd = e.target.value; rerender(); };
+        <!-- Recent Activities Section (Moved Last, Crimson Family Filled Tabs & Action Buttons) -->
+        <div class="saas-card p-3 p-md-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h6 class="fw-bold mb-0"><i class="bi bi-clock-history text-primary me-1"></i>Recent Activities</h6>
+              <small class="text-muted">Material uploads, assessment activity, and student learning milestones</small>
+            </div>
+            <div class="d-flex flex-wrap gap-1.5">
+              ${['All', 'Materials', 'Assessments', 'Student Learning'].map((cat) => `
+                <button class="btn btn-sm ${this.activityTypeFilter === cat ? 'btn-primary fw-semibold' : 'btn-secondary'} act-flt-btn" data-cat="${cat}">${cat}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="row g-2.5 small">
+            ${filteredActivities.slice(0, 6).map((a) => `
+              <div class="col-md-6">
+                <div class="border rounded-3 p-2.5 d-flex justify-content-between align-items-center gap-2 h-100">
+                  <div class="d-flex align-items-center gap-2.5 min-w-0">
+                    <div class="rounded-circle bg-primary-subtle border d-flex align-items-center justify-content-center shrink-0" style="width:34px;height:34px;"><i class="bi ${a.icon}"></i></div>
+                    <div class="min-w-0">
+                      <div class="fw-semibold text-truncate">${S.esc(a.title)}</div>
+                      <div class="text-muted text-truncate" style="font-size:11.5px;">${S.esc(a.meta)}</div>
+                    </div>
+                  </div>
+                  <div class="text-end shrink-0 d-flex flex-column align-items-end gap-1">
+                    <span class="text-muted" style="font-size:11px;">${S.esc(a.time)}</span>
+                    ${a.actionSid
+                      ? `<button class="btn btn-primary btn-sm py-0.5 px-2.5 fw-semibold ra-open-stu" data-sid="${a.actionSid}" data-code="${a.actionCode}" style="font-size:11px;">View Student</button>`
+                      : `<button class="btn btn-primary btn-sm py-0.5 px-2.5 fw-semibold ${a.cat === 'Assessments' ? 'act-assessments' : 'act-materials'}" data-code="${a.actionCode}" style="font-size:11px;">Open</button>`}
+                  </div>
+                </div>
+              </div>`).join('') || '<div class="col-12 text-muted">No activities in this category.</div>'}
+          </div>
+        </div>`;
 
       // Course Table Filter & Sort
       document.getElementById('dcSearch').oninput = (e) => { this.dashCourseSearch = e.target.value; this.dashCoursePage = 1; rerender(); };
@@ -1327,78 +1167,92 @@
       container.querySelectorAll('.act-assessments').forEach((b) => (b.onclick = () => this.openManageAssessments(b.dataset.code)));
 
       // Interactive Chart Filter Bindings
-      document.getElementById('storageCrsSel').onchange = (e) => { this.storageCourseFilter = e.target.value; rerender(); };
       container.querySelectorAll('.ac-mode-btn').forEach((b) => (b.onclick = () => { this.asmtChartMode = b.dataset.m; rerender(); }));
       document.getElementById('stackSortSel').onchange = (e) => { this.stackSortMode = e.target.value; rerender(); };
 
-      // All 5 Chart Drilldown Handlers
-      const openMixDrill = (segLabel) => {
-        const filtered = storageItems.filter((it) => {
-          if (!segLabel) return true;
-          if (segLabel.includes('Notes')) return /notes|summary|case|exercise/i.test(it.contentType);
-          if (segLabel.includes('Slides')) return /powerpoint|ppt|pdf|flashcard|mind/i.test(it.contentType);
-          if (segLabel.includes('Video')) return /video|audio/i.test(it.contentType);
-          return true;
-        });
-        S.openModal(
-          `Material Storage Drilldown${segLabel ? ` — ${segLabel}` : ''}`,
-          `${storage.usedMb} MB of ${storage.maxMb} MB used across ${storageItems.length} resources`,
-          filtered.map((m) => `<div class="border rounded-3 p-2.5 mb-2 small d-flex justify-content-between align-items-center"><div><strong class="text-primary font-monospace">${S.esc(m.subjectCode)}</strong> · <strong>${S.esc(m.title)}</strong><div class="text-muted">${S.esc(m.contentType)} · ${S.esc(m.topic)}</div></div><button class="btn btn-outline-primary btn-sm drill-go-mat" data-code="${m.subjectCode}">Open</button></div>`).join('') || '<p class="text-muted small mb-0">No items in this segment yet.</p>',
-          '',
-          'modal-md'
-        );
-        document.querySelectorAll('.drill-go-mat').forEach((btn) => (btn.onclick = () => { S.closeModal(); this.openMaterialsUpload(btn.dataset.code); }));
-      };
-      const dMixAll = container.querySelector('.drill-mix-all');
-      if (dMixAll) dMixAll.onclick = () => openMixDrill(null);
-      container.querySelectorAll('.drill-mix-seg').forEach((el) => (el.onclick = () => openMixDrill(el.dataset.seg)));
-
+      // Assessment Completion Bar Click -> Show Student Register No, Assessment Name & Marks
       container.querySelectorAll('.drill-asmt-bar').forEach((el) => (el.onclick = () => {
         const code = el.dataset.code;
         const crs = courses.find((c) => c.subjectCode === code);
         const asmt = S.state.assessments.filter((a) => a.subjectCode === code);
+        const mainAsmt = asmt[0] || { title: `${code} Core Assessment`, totalMarks: 20 };
         const progs = allProgress.filter((p) => p.subjectCode === code);
+        const avgPct = progs.length ? Math.round(progs.reduce((s, p) => s + (p.assessmentScore || 0), 0) / progs.length) : 0;
+        const rowsHtml = progs.map((p, idx) => {
+          const targetAsmt = asmt[idx % Math.max(1, asmt.length)] || mainAsmt;
+          const maxMarks = targetAsmt.totalMarks || 20;
+          const obtained = Math.round(((p.assessmentScore || 0) / 100) * maxMarks);
+          return `
+            <tr>
+              <td class="font-monospace fw-bold text-primary">${S.esc(p.studentId)}</td>
+              <td class="fw-semibold">${S.esc(p.studentName)}</td>
+              <td>${S.esc(targetAsmt.title)}</td>
+              <td class="text-end fw-bold">${obtained} / ${maxMarks} <span class="text-muted fw-normal">(${p.assessmentScore}%)</span></td>
+            </tr>`;
+        }).join('');
         S.openModal(
-          `Assessment Drilldown — ${code}`,
-          `${crs?.subjectName || ''} · Avg Score: ${progs.length ? Math.round(progs.reduce((s, p) => s + p.assessmentScore, 0) / progs.length) : 75}%`,
-          asmt.map((a) => `<div class="border rounded-3 p-2.5 mb-2 small d-flex justify-content-between align-items-center"><div><strong>${S.esc(a.title)}</strong><div class="text-muted">${a.totalMarks} marks · Due ${a.dueDate}</div></div>${S.badgeHtml(a.status)}</div>`).join('') || '<p class="text-muted small mb-0">No assessments configured.</p>',
-          `<button class="btn btn-navy btn-sm" id="drillOpenAsmtBtn">Open Manage Assessments</button>`,
-          'modal-md'
+          `Assessment Student Marks — ${code}`,
+          `${crs?.subjectName || ''} · Average Score: ${avgPct}%`,
+          `
+          <div class="d-flex flex-wrap gap-2 mb-3 small">
+            <span class="badge bg-primary text-white">${asmt.length} Assessment(s)</span>
+            <span class="badge bg-dark text-white">${progs.length} Student Record(s)</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle small mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Register No</th>
+                  <th>Student Name</th>
+                  <th>Assessment Name</th>
+                  <th class="text-end">Mark Obtained</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml || '<tr><td colspan="4" class="text-center text-muted py-3">No student mark records yet.</td></tr>'}</tbody>
+            </table>
+          </div>`,
+          `<button class="btn btn-primary btn-sm fw-semibold" id="drillOpenAsmtBtn">Open Manage Assessments</button>`,
+          'modal-lg'
         );
         const btn = document.getElementById('drillOpenAsmtBtn');
         if (btn) btn.onclick = () => { S.closeModal(); this.openManageAssessments(code); };
       }));
 
-      const openCompDrill = (codeFilter) => {
-        const rows = allProgress.filter((p) => !codeFilter || p.subjectCode === codeFilter);
-        S.openModal(
-          `Student Completion Drilldown${codeFilter ? ` — ${codeFilter}` : ''}`,
-          `Cohort completion breakdown (${rows.length} student course records)`,
-          rows.map((p) => {
-            const pct = Math.min(100, Math.round((p.completedTopicIds.length / Math.max(1, p.totalTopics)) * 100));
-            return `<div class="border rounded-3 p-2.5 mb-2 small"><div class="d-flex justify-content-between mb-1"><strong>${S.esc(p.studentName)} (${p.subjectCode})</strong><span class="fw-bold text-primary">${pct}%</span></div><div class="progress mb-1" style="height:6px;"><div class="progress-bar bg-success" style="width:${pct}%"></div></div><div class="text-muted">Score: ${p.assessmentScore}% · Weak: ${S.esc(p.weakTopics.join(', ') || 'On Track')}</div></div>`;
-          }).join('') || '<p class="text-muted small mb-0">No student completion rows.</p>',
-          '',
-          'modal-md'
-        );
-      };
-      const dCompAll = container.querySelector('.drill-comp-all');
-      if (dCompAll) dCompAll.onclick = () => openCompDrill(null);
-      container.querySelectorAll('.drill-comp-crs').forEach((el) => (el.onclick = () => openCompDrill(el.dataset.code)));
+      // Most Active Self-Learning Hours Hover Tooltip & Click Drilldown
+      const hoursWrap = document.getElementById('actHoursWrap');
+      const hourTip = document.getElementById('actHourTooltip');
+      container.querySelectorAll('.act-hour-hit').forEach((g) => {
+        g.onmouseenter = () => {
+          if (!hoursWrap || !hourTip) return;
+          const xPct = (Number(g.dataset.x) / 740) * 100;
+          const yPct = (Number(g.dataset.y) / 175) * 100;
+          hourTip.innerHTML = `<span class="text-danger-emphasis" style="color:#fda4af;">${S.esc(g.dataset.hour)}</span> · <strong>${S.esc(g.dataset.cnt)} Active Students</strong>`;
+          hourTip.style.left = `${xPct}%`;
+          hourTip.style.top = `${Math.max(16, yPct)}%`;
+          hourTip.classList.remove('d-none');
+        };
+        g.onmouseleave = () => {
+          if (hourTip) hourTip.classList.add('d-none');
+        };
+        g.onclick = () => {
+          const hr = g.dataset.hour;
+          const cnt = g.dataset.cnt;
+          const scope = this.activationCourse === 'All' ? 'All Allocated Courses' : this.activationCourse;
+          S.openModal(
+            `Self-Learning Activity — ${hr}`,
+            `${scope} · ${this.activationDate} · ${cnt} active student session(s)`,
+            `<div class="small mb-2 text-muted">Active students logged around <strong>${S.esc(hr)}</strong>:</div>` +
+              allProgress.filter((p) => this.activationCourse === 'All' || p.subjectCode === this.activationCourse).slice(0, 5).map((p) => `<div class="border rounded-3 p-2.5 mb-2 small d-flex justify-content-between"><span><strong class="font-monospace text-primary">${S.esc(p.studentId)}</strong> · ${S.esc(p.studentName)}</span><span class="text-muted">${S.esc(p.lastAccessedTopic)}</span></div>`).join(''),
+            '',
+            'modal-md'
+          );
+        };
+      });
 
-      container.querySelectorAll('.drill-act-day').forEach((el) => (el.onclick = () => {
-        const day = el.dataset.day;
-        const cnt = el.dataset.cnt;
-        const scope = this.activationCourse === 'All' ? 'All Allocated Courses' : this.activationCourse;
-        S.openModal(
-          `Student Activation — ${day}`,
-          `${scope} (${rangeLabels[this.dashDateRange]}) · ${cnt} active learning sessions logged`,
-          `<div class="small mb-3 text-muted">Active students engaging with study notes, video lessons, and AI Tutor on <strong>${day}</strong>:</div>` +
-            allProgress.filter((p) => this.activationCourse === 'All' || p.subjectCode === this.activationCourse).map((p) => `<div class="border rounded-3 p-2.5 mb-2 small d-flex justify-content-between"><span><strong>${S.esc(p.studentName)}</strong> (${p.subjectCode})</span><span class="text-muted">Last: ${S.esc(p.lastAccessedTopic)}</span></div>`).join(''),
-          '',
-          'modal-md'
-        );
-      }));
+      document.getElementById('actCourseSel').onchange = (e) => { this.activationCourse = e.target.value; rerender(); };
+      document.getElementById('actScopeSel').onchange = (e) => { this.activationScope = e.target.value; rerender(); };
+      document.getElementById('actDateIn').onchange = (e) => { this.activationDate = e.target.value; rerender(); };
+      document.getElementById('actDateFilterBtn').onclick = () => { S.toast('Engagement Filter Applied', `Showing activity for ${this.activationDate}`, 'info'); rerender(); };
 
       container.querySelectorAll('.drill-stack-crs').forEach((el) => (el.onclick = () => {
         const code = el.dataset.code;
@@ -1408,14 +1262,14 @@
           `Course Metrics Drilldown — ${code}: ${crs.subjectName}`,
           `${crs.programmeCode} · Semester ${crs.semester}`,
           `<div class="row g-3 small text-center mb-3">
-            <div class="col-4"><div class="border rounded-3 p-3"><div class="fs-4 fw-bold text-primary">${st.avgCompletion}%</div><span class="text-muted">Course Completion</span></div></div>
-            <div class="col-4"><div class="border rounded-3 p-3"><div class="fs-4 fw-bold text-warning">${st.materialPct}%</div><span class="text-muted">Material Uploaded</span></div></div>
-            <div class="col-4"><div class="border rounded-3 p-3"><div class="fs-4 fw-bold text-info">${st.avgScore || 75}%</div><span class="text-muted">Assessment Score</span></div></div>
+            <div class="col-4"><div class="border rounded-3 p-3"><div class="fs-4 fw-bold text-dark">${st.topics.length}</div><span class="text-muted">Topics Available</span></div></div>
+            <div class="col-4"><div class="border rounded-3 p-3"><div class="fs-4 fw-bold text-primary">${st.coveredCount}</div><span class="text-muted">Topics Uploaded</span></div></div>
+            <div class="col-4"><div class="border rounded-3 p-3"><div class="fs-4 fw-bold text-warning">${Math.max(0, st.topics.length - st.coveredCount)}</div><span class="text-muted">Pending Topics</span></div></div>
           </div>
-          <div class="small text-muted">${st.topics.length} syllabus topics · ${st.mats.length} uploaded resources · ${st.asmtList.length} assessments</div>`,
-          `<button class="btn btn-outline-secondary btn-sm" id="drSyl">Course Syllabus</button>
-           <button class="btn btn-outline-primary btn-sm" id="drMat">Materials Upload</button>
-           <button class="btn btn-navy btn-sm" id="drAsmt">Manage Assessments</button>`,
+          <div class="small text-muted">${st.mats.length} uploaded resource file(s) · ${st.materialPct}% topic upload coverage</div>`,
+          `<button class="btn btn-navy btn-sm fw-semibold" id="drSyl">Course Syllabus</button>
+           <button class="btn btn-primary btn-sm fw-semibold" id="drMat">Materials Upload</button>
+           <button class="btn btn-secondary btn-sm fw-semibold" id="drAsmt">Manage Assessments</button>`,
           'modal-md'
         );
         document.getElementById('drSyl').onclick = () => { S.closeModal(); this.openSyllabusModal(code); };
@@ -1423,14 +1277,11 @@
         document.getElementById('drAsmt').onclick = () => { S.closeModal(); this.openManageAssessments(code); };
       }));
 
-      // AI Insights & Recent Activities Bindings
-      container.querySelectorAll('.ai-risk-prof').forEach((b) => (b.onclick = () => this.openStudentProfileModal(b.dataset.sid, 'All')));
-      container.querySelectorAll('.ai-low-mat').forEach((b) => (b.onclick = () => this.openMaterialsUpload(b.dataset.code)));
+      // Recent Activities Bindings
       container.querySelectorAll('.act-flt-btn').forEach((b) => (b.onclick = () => { this.activityTypeFilter = b.dataset.cat; rerender(); }));
       container.querySelectorAll('.ra-open-stu').forEach((b) => (b.onclick = () => this.openStudentProfileModal(b.dataset.sid, b.dataset.code)));
 
       // Student Performance Table Filters, Sorting, Profile & Export
-      document.getElementById('actCourseSel').onchange = (e) => { this.activationCourse = e.target.value; rerender(); };
       document.getElementById('dsDept').onchange = (e) => { this.dashStuDept = e.target.value; this.dashStuPage = 1; rerender(); };
       document.getElementById('dsCourse').onchange = (e) => { this.dashStuCourse = e.target.value; this.dashStuPage = 1; rerender(); };
       document.getElementById('dsSem').onchange = (e) => { this.dashStuSem = e.target.value; this.dashStuPage = 1; rerender(); };
@@ -1445,13 +1296,9 @@
       }));
       container.querySelectorAll('.ds-pg').forEach((b) => (b.onclick = () => { this.dashStuPage = Number(b.dataset.p); rerender(); }));
       document.getElementById('dsExportExcel').onclick = () => this.exportStudentsExcel(filteredStudents);
-      document.getElementById('dsExportPdf').onclick = () => this.exportStudentsPdf(filteredStudents, rangeLabels[this.dashDateRange]);
+      document.getElementById('dsExportPdf').onclick = () => this.exportStudentsPdf(filteredStudents, 'MBA Batch 2025 Cohort');
 
       container.querySelectorAll('.stu-row-detail').forEach((row) => (row.onclick = () => this.openStudentProfileModal(row.dataset.sid, row.dataset.code)));
-      container.querySelectorAll('.stu-prof-btn').forEach((b) => (b.onclick = (e) => {
-        e.stopPropagation();
-        this.openStudentProfileModal(b.dataset.sid, b.dataset.code);
-      }));
     },
 
     // =========================================================================
@@ -1471,12 +1318,13 @@
       const mats = this.courseMaterials(course.subjectCode);
       const storage = this.storageStats(mats);
       const scopedMats = mats.filter((m) => {
-        if (this.matScope === 'topic' && activeTopic && m.topic.toLowerCase() !== activeTopic.title.toLowerCase()) return false;
         if (this.matSearch && !(m.title + ' ' + m.contentType + ' ' + m.topic).toLowerCase().includes(this.matSearch.toLowerCase())) return false;
         return true;
       });
       const lim = this.matLimit === 'All' ? Math.max(1, scopedMats.length) : Number(this.matLimit);
       const shownMats = scopedMats.slice(0, lim);
+      const courseBook = (S.state.courseBooks || {})[course.subjectCode] || null;
+      const courseQueries = (S.state.courseQueries || []).filter((q) => q.subjectCode === course.subjectCode);
 
       const attachTypes = [
         ['PDF', 'bi-file-earmark-pdf text-danger'],
@@ -1554,7 +1402,7 @@
                     <input type="checkbox" class="form-check-input mt-0" name="trainAi" checked>
                     <span>Train AI with this uploaded content</span>
                   </label>
-                  <button class="btn btn-navy btn-sm px-3 fw-semibold" type="submit"><i class="bi bi-upload me-1"></i>Upload Resource</button>
+                  <button class="btn btn-primary btn-sm px-3 fw-semibold" type="submit"><i class="bi bi-upload me-1"></i>Upload Resource</button>
                 </div>
               </form>
             </div>
@@ -1563,10 +1411,10 @@
               <div class="saas-card p-3 small">
                 <div class="d-flex justify-content-between align-items-center mb-1.5">
                   <h6 class="fw-bold mb-0"><i class="bi bi-stars text-primary me-1"></i>AI Question Generator</h6>
-                  <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="matViewQsLink">View Questions</button>
+                  <button type="button" class="btn btn-secondary btn-sm py-0.5 px-2.5 fw-semibold" id="matViewQsLink">View Questions</button>
                 </div>
                 <p class="text-muted mb-2.5">Generate Bloom-tagged MCQs from all trained materials under <strong>${S.esc(course.subjectCode)}</strong>.</p>
-                <button type="button" class="btn btn-outline-primary btn-sm w-100 fw-semibold" id="matGenAiQs"><i class="bi bi-magic me-1"></i>Generate Questions for ${S.esc(activeTopic?.title || course.subjectCode)}</button>
+                <button type="button" class="btn btn-primary btn-sm w-100 fw-semibold" id="matGenAiQs"><i class="bi bi-magic me-1"></i>Generate Questions for ${S.esc(activeTopic?.title || course.subjectCode)}</button>
               </div>
 
               <div class="saas-card p-3 small flex-grow-1">
@@ -1585,10 +1433,6 @@
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
               <div class="d-flex flex-wrap align-items-center gap-2">
                 <h6 class="fw-bold mb-0"><i class="bi bi-folder2 me-1 text-primary"></i>Current Lesson Materials (${scopedMats.length})</h6>
-                <div class="btn-group btn-group-sm">
-                  <button class="btn ${this.matScope === 'course' ? 'btn-navy' : 'btn-outline-secondary'} mat-scope-btn" data-sc="course">All Course</button>
-                  <button class="btn ${this.matScope === 'topic' ? 'btn-navy' : 'btn-outline-secondary'} mat-scope-btn" data-sc="topic">Selected Topic</button>
-                </div>
               </div>
               <div class="d-flex flex-wrap align-items-center gap-2">
                 <select class="form-select form-select-sm w-auto" id="matLimSel">
@@ -1609,7 +1453,7 @@
                     <th>Uploaded Date</th>
                     <th>Trained Status</th>
                     <th>AI Validation</th>
-                    <th class="text-end">Actions</th>
+                    <th class="text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1622,10 +1466,12 @@
                       <td class="text-muted">${S.esc(m.generatedDate)}</td>
                       <td><span class="badge ${m.aiTrained !== false ? 'bg-success-subtle text-success' : 'bg-light text-muted border'}">${m.aiTrained !== false ? 'AI Trained' : 'Manual'}</span></td>
                       <td>${S.badgeHtml(m.status)}</td>
-                      <td class="text-end text-nowrap">
-                        <button class="btn btn-link btn-sm p-0 me-2 mat-prev" data-id="${m.id}">View</button>
-                        ${m.status !== 'Published' ? `<button class="btn btn-link btn-sm p-0 me-2 text-success mat-pub" data-id="${m.id}">Publish</button>` : ''}
-                        <button class="btn btn-link btn-sm p-0 text-danger mat-del" data-id="${m.id}">Delete</button>
+                      <td class="text-center text-nowrap">
+                        <div class="d-inline-flex gap-1">
+                          <button class="btn btn-primary btn-sm py-0.5 px-2 fw-semibold mat-prev" data-id="${m.id}">View</button>
+                          ${m.status !== 'Published' ? `<button class="btn btn-success btn-sm py-0.5 px-2 fw-semibold mat-pub" data-id="${m.id}">Publish</button>` : ''}
+                          <button class="btn btn-danger btn-sm py-0.5 px-2 fw-semibold mat-del" data-id="${m.id}">Delete</button>
+                        </div>
                       </td>
                     </tr>`).join('') || '<tr><td colspan="8" class="text-center text-muted py-4">No materials found for this filter. Upload a resource above!</td></tr>'}
                 </tbody>
@@ -1636,7 +1482,7 @@
         const needy = stats.progRows.filter((p) => (p.weakTopics && p.weakTopics.length) || p.assessmentScore < 80);
         tabContent = `
           <div class="saas-card p-4 small">
-            <h6 class="fw-bold mb-1">Pending Student Requests & Remediation Alerts</h6>
+            <h6 class="fw-bold mb-1">Pending Student Requests &amp; Remediation Alerts</h6>
             <p class="text-muted mb-3">Students requesting extra materials or flagged with weak topics in ${S.esc(course.subjectCode)}.</p>
             <div class="vstack gap-2.5">
               ${needy.map((p) => {
@@ -1648,7 +1494,7 @@
                       <div class="fw-bold">${S.esc(p.studentName)} <span class="font-monospace text-primary">(${p.studentId})</span></div>
                       <div class="text-muted">Score: <strong>${p.assessmentScore}%</strong> · Weak Topic: <span class="text-warning fw-semibold">${S.esc(p.weakTopics.join(', ') || 'Concept Review')}</span></div>
                     </div>
-                    ${done ? '<span class="status-pill status-success">Resource Sent</span>' : `<button class="btn btn-outline-primary btn-sm req-send-btn" data-key="${key}" data-stu="${S.esc(p.studentName)}">Send Revision Pack</button>`}
+                    ${done ? '<span class="status-pill status-success">Resource Sent</span>' : `<button class="btn btn-primary btn-sm fw-semibold req-send-btn" data-key="${key}" data-stu="${S.esc(p.studentName)}">Send Revision Pack</button>`}
                   </div>`;
               }).join('') || '<p class="text-muted mb-0">No pending student requests for this course.</p>'}
             </div>
@@ -1658,12 +1504,12 @@
         tabContent = `
           <div class="row g-4 small">
             <div class="col-md-6"><div class="saas-card p-4 h-100">
-              <h6 class="fw-bold mb-3">Student Topic & Quiz Mastery (${stats.progRows.length})</h6>
+              <h6 class="fw-bold mb-3">Student Topic &amp; Quiz Mastery (${stats.progRows.length})</h6>
               <div class="vstack gap-2">
                 ${stats.progRows.map((p) => `
                   <div class="border rounded-3 p-2.5 d-flex justify-content-between align-items-center">
                     <div><div class="fw-semibold">${S.esc(p.studentName)}</div><small class="text-muted">Last: ${S.esc(p.lastAccessedTopic)}</small></div>
-                    <span class="badge bg-primary-subtle text-primary">${p.assessmentScore}%</span>
+                    <span class="badge bg-primary text-white">${p.assessmentScore}%</span>
                   </div>`).join('') || '<p class="text-muted mb-0">No student responses yet.</p>'}
               </div>
             </div></div>
@@ -1680,16 +1526,66 @@
           </div>`;
       } else {
         tabContent = `
-          <div class="saas-card p-4 small">
-            <h6 class="fw-bold mb-1"><i class="bi bi-robot text-primary me-1"></i>AI Course Authoring Assistant (${S.esc(course.subjectCode)})</h6>
-            <p class="text-muted mb-3">Synthesize syllabus-grounded notes, slide decks, summaries, or MCQs for <strong>${S.esc(activeTopic?.title || course.subjectName)}</strong> and publish straight to Current Lesson Materials.</p>
-            <div class="row g-3 mb-3">
-              <div class="col-md-5"><select class="form-select form-select-sm" id="aiMatFmt">${['Detailed Study Notes', 'PowerPoint Presentation', 'Topic Summary', 'MCQ Questions', 'Descriptive Questions'].map((f) => `<option>${f}</option>`).join('')}</select></div>
-              <div class="col-md-4"><select class="form-select form-select-sm" id="aiMatDiff"><option>Beginner</option><option selected>Intermediate</option><option>Advanced</option></select></div>
-              <div class="col-md-3"><button class="btn btn-primary btn-sm w-100" id="aiMatGenBtn"><i class="bi bi-stars me-1"></i>Generate</button></div>
+          <div class="vstack gap-4 small">
+            <!-- Course-Wise Student Query Resolution & Faculty AI Query Box -->
+            <div class="saas-card p-4">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                  <h6 class="fw-bold mb-0"><i class="bi bi-chat-dots text-primary me-1"></i>Course-Wise AI Assistant &amp; Query Resolution (${S.esc(course.subjectCode)})</h6>
+                  <small class="text-muted">Address student academic doubts with AI-assisted drafts or ask syllabus questions directly</small>
+                </div>
+                <span class="badge bg-primary text-white">${courseQueries.filter((q) => q.status === 'Pending').length} Pending Query(ies)</span>
+              </div>
+
+              <form id="facAiAskForm" class="border rounded-3 p-3 bg-light mb-3">
+                <label class="form-label fw-semibold mb-1"><i class="bi bi-stars text-primary me-1"></i>Ask ${S.esc(course.subjectCode)} AI Faculty Copilot</label>
+                <div class="input-group input-group-sm">
+                  <input class="form-control" id="facAiAskIn" placeholder="Ask about syllabus formulas, pedagogy examples, or scanned book references for ${S.esc(course.subjectCode)}...">
+                  <button class="btn btn-primary fw-semibold" type="submit"><i class="bi bi-send-fill me-1"></i>Ask AI</button>
+                </div>
+                <div id="facAiAskAns" class="mt-2 d-none border rounded-3 p-2.5 bg-white"></div>
+              </form>
+
+              <div class="vstack gap-2.5">
+                ${courseQueries.map((q) => `
+                  <div class="border rounded-3 p-3 bg-white">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1.5">
+                      <div>
+                        <span class="font-monospace fw-bold text-primary">${S.esc(q.studentId)}</span>
+                        <strong class="ms-1">${S.esc(q.studentName)}</strong>
+                        <span class="text-muted ms-2">· ${S.esc(q.topicTitle)}</span>
+                      </div>
+                      <span class="status-pill ${q.status === 'Addressed' ? 'status-success' : 'status-warning'}">${S.esc(q.status)}</span>
+                    </div>
+                    <p class="mb-2 fw-semibold text-dark">"${S.esc(q.question)}"</p>
+                    ${q.status === 'Addressed'
+                      ? `<div class="border-start border-3 border-success ps-2.5 py-1 bg-success-subtle bg-opacity-25 rounded-end">
+                           <div class="fw-semibold text-success" style="font-size:11px;">Addressed by ${S.esc(q.repliedBy)} · ${S.esc(q.repliedAt)}</div>
+                           <div>${S.esc(q.reply)}</div>
+                         </div>`
+                      : `<div>
+                           <textarea class="form-control form-control-sm mb-2 qry-reply-input" data-qid="${q.id}" rows="2" placeholder="Write faculty explanation or click AI Draft Reply..."></textarea>
+                           <div class="d-flex flex-wrap justify-content-end gap-2">
+                             <button type="button" class="btn btn-navy btn-sm fw-semibold qry-ai-draft" data-qid="${q.id}"><i class="bi bi-stars me-1"></i>AI Draft Reply</button>
+                             <button type="button" class="btn btn-primary btn-sm fw-semibold qry-send-reply" data-qid="${q.id}"><i class="bi bi-check2-circle me-1"></i>Address &amp; Send Reply</button>
+                           </div>
+                         </div>`}
+                  </div>`).join('') || '<div class="text-muted">No pending student queries for this course yet. Students can escalate doubts from their AI Assistant tab.</div>'}
+              </div>
             </div>
-            <textarea class="form-control font-monospace small mb-3" id="aiMatOut" rows="8" placeholder="Click Generate to draft syllabus-aligned academic material..."></textarea>
-            <div class="text-end"><button class="btn btn-success btn-sm" id="aiMatSaveBtn">Save &amp; Publish to Lesson Materials</button></div>
+
+            <!-- Course Authoring Generator -->
+            <div class="saas-card p-4">
+              <h6 class="fw-bold mb-1"><i class="bi bi-robot text-primary me-1"></i>AI Course Authoring Assistant (${S.esc(course.subjectCode)})</h6>
+              <p class="text-muted mb-3">Synthesize syllabus-grounded notes, slide decks, summaries, or MCQs for <strong>${S.esc(activeTopic?.title || course.subjectName)}</strong> and publish straight to Current Lesson Materials.</p>
+              <div class="row g-3 mb-3">
+                <div class="col-md-5"><select class="form-select form-select-sm" id="aiMatFmt">${['Detailed Study Notes', 'PowerPoint Presentation', 'Topic Summary', 'MCQ Questions', 'Descriptive Questions'].map((f) => `<option>${f}</option>`).join('')}</select></div>
+                <div class="col-md-4"><select class="form-select form-select-sm" id="aiMatDiff"><option>Beginner</option><option selected>Intermediate</option><option>Advanced</option></select></div>
+                <div class="col-md-3"><button class="btn btn-primary btn-sm w-100 fw-semibold" id="aiMatGenBtn"><i class="bi bi-stars me-1"></i>Generate</button></div>
+              </div>
+              <textarea class="form-control font-monospace small mb-3" id="aiMatOut" rows="6" placeholder="Click Generate to draft syllabus-aligned academic material..."></textarea>
+              <div class="text-end"><button class="btn btn-success btn-sm fw-semibold" id="aiMatSaveBtn">Save &amp; Publish to Lesson Materials</button></div>
+            </div>
           </div>`;
       }
 
@@ -1701,7 +1597,7 @@
             <div class="text-muted small">${S.esc(course.subjectCode)} · ${S.esc(course.programmeCode)} · Semester ${course.semester} · ${S.esc(stats.sub?.departmentName || '')}</div>
           </div>
           <div class="d-flex gap-2">
-            <button class="btn btn-outline-secondary btn-sm" id="muQuestionsBtn"><i class="bi bi-question-circle me-1"></i>Questions</button>
+            <button class="btn btn-navy btn-sm fw-semibold" id="muQuestionsBtn"><i class="bi bi-question-circle me-1"></i>Questions</button>
             <button class="btn btn-back-gray btn-sm" id="muBackBtn"><i class="bi bi-arrow-left me-1"></i>Back</button>
           </div>
         </div>
@@ -1742,24 +1638,28 @@
                 }).join('')}
               </div>
 
-              <button class="btn btn-outline-primary btn-sm w-100 fw-semibold" id="addNewModBtn"><i class="bi bi-plus-circle me-1"></i>Add New Module</button>
+              <button class="btn btn-primary btn-sm w-100 fw-semibold" id="addNewModBtn"><i class="bi bi-plus-circle me-1"></i>Add New Module</button>
+              <button class="btn btn-navy btn-sm w-100 fw-semibold mt-2" id="bulkBookScanBtn"><i class="bi bi-journal-arrow-up me-1"></i>Bulk Book Upload &amp; AI Scan</button>
+              ${courseBook ? `
+                <div class="mt-2 p-2 rounded-3 bg-light border" style="font-size:11px;">
+                  <div class="fw-bold text-primary text-truncate"><i class="bi bi-book-half me-1"></i>${S.esc(courseBook.bookTitle)}</div>
+                  <div class="text-muted">${courseBook.totalPages} pages · ${courseBook.chapters.length} units mapped to Student Book Reader</div>
+                </div>` : ''}
             </div>
           </div>
 
-          <!-- Right Materials / Requests / Responses / AI Assistant -->
+          <!-- Right Materials / Requests / Responses / AI Assistant (Student Portal Tab Standard) -->
           <div class="col-lg-8 col-xl-9">
-            <div class="portal-tabs-wrap mb-3">
-              <div class="portal-tabs-bar">
-                ${[
-                  ['materials', 'Materials', 'bi-folder2-open'],
-                  ['requests', 'Pending Student Requests', 'bi-person-exclamation'],
-                  ['responses', 'Student Responses', 'bi-chat-square-text'],
-                  ['ai-assistant', 'AI Assistant', 'bi-robot'],
-                ].map(([id, lbl, ic]) => `
-                  <button class="portal-tab-btn ${this.activeMaterialTab === id ? 'active' : ''} mu-tab-btn" data-tab="${id}">
-                    <i class="bi ${ic}"></i><span>${lbl}</span>
-                  </button>`).join('')}
-              </div>
+            <div class="slw-tabs-bar mb-3">
+              ${[
+                ['materials', 'Materials', 'bi-folder2-open'],
+                ['requests', 'Pending Student Requests', 'bi-person-exclamation'],
+                ['responses', 'Student Responses', 'bi-chat-square-text'],
+                ['ai-assistant', 'AI Assistant', 'bi-robot'],
+              ].map(([id, lbl, ic]) => `
+                <button class="slw-tab-btn ${this.activeMaterialTab === id ? 'active' : ''} mu-tab-btn" data-tab="${id}">
+                  <i class="bi ${ic}"></i><span>${lbl}</span>
+                </button>`).join('')}
             </div>
             ${tabContent}
           </div>
@@ -1815,6 +1715,117 @@
           S.save();
           S.closeModal();
           S.toast('Module Added', `${fd.unitTitle} added to ${course.subjectCode}.`);
+          rerender();
+        };
+      };
+
+      document.getElementById('bulkBookScanBtn').onclick = () => {
+        const curBook = courseBook || {
+          bookTitle: `${course.subjectName} — Complete Textbook`,
+          author: 'Faculty Curated Edition',
+          edition: '2025 MBA Edition',
+          totalPages: 340,
+        };
+        S.openModal(
+          `Bulk Book Upload & AI Scan — ${course.subjectCode}`,
+          `${course.subjectName} · Map full book chapters to Course Units & Student Book Reader`,
+          `
+          <form id="bulkBookForm" class="vstack gap-3 small">
+            <div class="bulk-scan-dropzone">
+              <i class="bi bi-file-earmark-pdf fs-3 text-primary"></i>
+              <div class="fw-bold mt-1">Upload Full Course Textbook (PDF / EPUB / DOCX)</div>
+              <div class="text-muted mb-2" id="bulkBookFileLbl">${curBook.fileName || 'Select full textbook file to run AI TOC & unit scanner'}</div>
+              <label class="btn btn-primary btn-sm mb-0 cursor-pointer fw-semibold">
+                Choose Book File <input type="file" id="bulkBookFileIn" class="d-none" accept=".pdf,.epub,.doc,.docx">
+              </label>
+            </div>
+            <div class="row g-2.5">
+              <div class="col-md-6"><label class="form-label fw-semibold">Textbook Title *</label><input class="form-control form-control-sm" name="bookTitle" value="${S.esc(curBook.bookTitle)}" required></div>
+              <div class="col-md-4"><label class="form-label fw-semibold">Author(s) *</label><input class="form-control form-control-sm" name="author" value="${S.esc(curBook.author)}" required></div>
+              <div class="col-md-2"><label class="form-label fw-semibold">Pages *</label><input type="number" class="form-control form-control-sm" name="totalPages" value="${curBook.totalPages || 340}" min="20" required></div>
+            </div>
+            <div class="border rounded-3 p-2.5 bg-light">
+              <div class="fw-semibold mb-1.5"><i class="bi bi-cpu text-primary me-1"></i>AI Scan Target Syllabus Structure (${course.units.length} Units)</div>
+              <div class="vstack gap-1" style="max-height:130px;overflow-y:auto;">
+                ${course.units.map((u, idx) => `
+                  <div class="d-flex justify-content-between text-muted">
+                    <span class="text-truncate">Unit ${idx + 1}: ${S.esc(u.title)}</span>
+                    <span class="badge bg-white text-dark border shrink-0">${u.topics.length} topics</span>
+                  </div>`).join('')}
+              </div>
+            </div>
+            <label class="d-flex align-items-center gap-2 cursor-pointer mb-0">
+              <input type="checkbox" class="form-check-input mt-0" name="publishToMats" checked>
+              <span>Publish scanned Overall Book resource into Current Lesson Materials &amp; enable AI Study Scope</span>
+            </label>
+            <div class="d-flex justify-content-end gap-2">
+              <button type="button" class="btn btn-back-gray btn-sm" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn btn-primary btn-sm fw-semibold"><i class="bi bi-upc-scan me-1"></i>Run AI Scan &amp; Sync to Student Portal</button>
+            </div>
+          </form>`,
+          '',
+          'modal-lg'
+        );
+        const bf = document.getElementById('bulkBookFileIn');
+        if (bf) {
+          bf.onchange = (e) => {
+            if (e.target.files[0]) document.getElementById('bulkBookFileLbl').textContent = `Ready to Scan: ${e.target.files[0].name}`;
+          };
+        }
+        document.getElementById('bulkBookForm').onsubmit = (e) => {
+          e.preventDefault();
+          const fd = Object.fromEntries(new FormData(e.target).entries());
+          const fInput = document.getElementById('bulkBookFileIn');
+          const pickedName = fInput?.files?.[0]?.name || curBook.fileName || `${course.subjectCode}_Scanned_Textbook.pdf`;
+          const totalP = Math.max(40, Number(fd.totalPages) || 340);
+          const perUnit = Math.max(12, Math.floor(totalP / Math.max(1, course.units.length)));
+          S.state.courseBooks = S.state.courseBooks || {};
+          S.state.courseBooks[course.subjectCode] = {
+            subjectCode: course.subjectCode,
+            bookTitle: fd.bookTitle.trim(),
+            author: fd.author.trim(),
+            edition: 'Faculty Scanned · 2025 MBA',
+            fileName: pickedName,
+            totalPages: totalP,
+            scannedAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+            uploadedBy: S.state.currentUser.name,
+            overallOverview: `AI-scanned full reference textbook covering all ${course.units.length} units and ${stats.topics.length} topics of ${course.subjectName} (${course.subjectCode}). Indexed for Overall Book, Unit-wise, and Topic-wise student reading.`,
+            chapters: course.units.map((u, idx) => ({
+              unitNumber: idx + 1,
+              unitTitle: u.title,
+              pages: `pp. ${idx * perUnit + 1}–${idx === course.units.length - 1 ? totalP : (idx + 1) * perUnit}`,
+              summary: u.topics.map((tp) => tp.summary || tp.title).join('. '),
+              keyFormulas: u.topics[0]?.definitions?.[0]?.definition || 'Core MBA quantitative & analytical model.',
+              topicsMapped: u.topics.length,
+            })),
+          };
+          if (e.target.publishToMats.checked) {
+            S.state.contentItems.unshift({
+              id: 'cnt-book-' + Date.now(),
+              title: `Overall Book: ${fd.bookTitle.trim()}`,
+              subjectCode: course.subjectCode,
+              subjectName: course.subjectName,
+              programmeCode: course.programmeCode,
+              professorId: 'prof-1',
+              professorName: S.state.currentUser.name,
+              unit: 'All Units',
+              topic: stats.topics[0]?.title || course.subjectName,
+              contentType: 'PDF Material',
+              difficulty: 'Intermediate',
+              generatedDate: new Date().toISOString().slice(0, 10),
+              status: 'Published',
+              sizeLabel: `${(totalP * 0.018).toFixed(1)} MB`,
+              hours: '8.0',
+              aiTrained: true,
+              body: `Scanned Overall Textbook (${pickedName}, ${totalP} pages) indexed across Units 1–${course.units.length} by ${S.state.currentUser.name}.`,
+              reviewComment: 'Bulk Book AI Scanned & Synced',
+              history: [{ version: 'v1.0', date: new Date().toISOString().slice(0, 10), actor: S.state.currentUser.name, action: 'Bulk Book Scanned' }],
+            });
+          }
+          S.pushActivity('Bulk book AI scan completed', `${course.subjectCode}: ${fd.bookTitle.trim()} (${course.units.length} units indexed)`, S.state.currentUser.name);
+          S.save();
+          S.closeModal();
+          S.toast('Book Scanned & Indexed!', `${fd.bookTitle.trim()} synced across ${course.units.length} units & Student Book Reader.`);
           rerender();
         };
       };
@@ -1899,7 +1910,6 @@
           rerender();
         };
         document.getElementById('matViewQsLink').onclick = () => this.openCourseQuestionsModal(course.subjectCode, rerender);
-        container.querySelectorAll('.mat-scope-btn').forEach((b) => (b.onclick = () => { this.matScope = b.dataset.sc; rerender(); }));
         document.getElementById('matLimSel').onchange = (e) => { this.matLimit = e.target.value; rerender(); };
         document.getElementById('matSearchIn').oninput = (e) => { this.matSearch = e.target.value; rerender(); };
 
@@ -1929,6 +1939,58 @@
       }
 
       if (this.activeMaterialTab === 'ai-assistant') {
+        const facForm = document.getElementById('facAiAskForm');
+        if (facForm) {
+          facForm.onsubmit = (e) => {
+            e.preventDefault();
+            const q = document.getElementById('facAiAskIn').value.trim();
+            const ansBox = document.getElementById('facAiAskAns');
+            if (!q || !ansBox) return;
+            const refTopic = allTopics.find((x) => x.topic.title.toLowerCase().includes(q.toLowerCase().split(' ')[0])) || activeEntry;
+            const refChap = courseBook?.chapters?.find((c) => c.unitNumber === (refTopic ? refTopic.uIdx + 1 : 1));
+            ansBox.innerHTML = `
+              <div class="fw-bold text-primary mb-1"><i class="bi bi-stars me-1"></i>EduNova ${S.esc(course.subjectCode)} Copilot Answer</div>
+              <div class="mb-1">${S.esc(refTopic?.topic?.notes || course.description)}</div>
+              <div class="text-muted"><strong>Worked Context:</strong> ${S.esc(refTopic?.topic?.examples?.[0] || '')}</div>
+              ${refChap ? `<div class="text-muted mt-1"><strong>Scanned Book (${S.esc(courseBook.bookTitle)}, ${S.esc(refChap.pages)}):</strong> ${S.esc(refChap.keyFormulas)}</div>` : ''}`;
+            ansBox.classList.remove('d-none');
+          };
+        }
+
+        container.querySelectorAll('.qry-ai-draft').forEach((btn) => (btn.onclick = () => {
+          const qObj = (S.state.courseQueries || []).find((x) => x.id === btn.dataset.qid);
+          const inp = container.querySelector(`.qry-reply-input[data-qid="${btn.dataset.qid}"]`);
+          if (!qObj || !inp) return;
+          const matchTopic = allTopics.find((x) => qObj.topicTitle.toLowerCase().includes(x.topic.title.toLowerCase().slice(0, 12)))?.topic || activeTopic;
+          inp.value = `Dear ${qObj.studentName}, regarding ${qObj.topicTitle}: ${matchTopic?.notes || course.description} Key takeaway: ${matchTopic?.examples?.[0] || matchTopic?.summary || 'Refer to Unit class notes.'}`;
+          S.toast('AI Reply Drafted', 'Review and click Address & Send Reply.');
+        }));
+
+        container.querySelectorAll('.qry-send-reply').forEach((btn) => (btn.onclick = () => {
+          const qObj = (S.state.courseQueries || []).find((x) => x.id === btn.dataset.qid);
+          const inp = container.querySelector(`.qry-reply-input[data-qid="${btn.dataset.qid}"]`);
+          if (!qObj || !inp) return;
+          const txt = inp.value.trim();
+          if (!txt) return S.toast('Reply Required', 'Enter a response or click AI Draft Reply.', 'warning');
+          qObj.status = 'Addressed';
+          qObj.reply = txt;
+          qObj.repliedBy = S.state.currentUser.name;
+          qObj.repliedAt = new Date().toISOString().slice(0, 16).replace('T', ' ');
+          S.state.notifications.unshift({
+            id: 'not-q-' + Date.now(),
+            role: 'student',
+            category: 'Faculty Reply',
+            title: `${course.subjectCode} Query Answered`,
+            message: `${S.state.currentUser.name} replied to "${qObj.topicTitle}": ${txt}`,
+            time: 'Just now',
+            read: false,
+          });
+          S.pushActivity('Student query addressed', `${course.subjectCode} (${qObj.studentName})`, S.state.currentUser.name);
+          S.save();
+          S.toast('Query Addressed', `Reply sent to ${qObj.studentName}.`);
+          rerender();
+        }));
+
         document.getElementById('aiMatGenBtn').onclick = () => {
           const fmt = document.getElementById('aiMatFmt').value;
           const diff = document.getElementById('aiMatDiff').value;
@@ -2005,8 +2067,8 @@
             <select class="form-select form-select-sm w-auto" id="amGroupSel" title="View Groups">
               ${groups.map((g) => `<option ${this.asmtGroupFilter === g ? 'selected' : ''}>${S.esc(g)}</option>`).join('')}
             </select>
-            <button class="btn btn-outline-secondary btn-sm" id="amCustomGroup"><i class="bi bi-people me-1"></i>Custom Group</button>
-            <button class="btn btn-outline-secondary btn-sm" id="amQuestions"><i class="bi bi-question-circle me-1"></i>Questions</button>
+            <button class="btn btn-secondary btn-sm fw-semibold" id="amCustomGroup"><i class="bi bi-people me-1"></i>Custom Group</button>
+            <button class="btn btn-primary btn-sm fw-semibold" id="amQuestions"><i class="bi bi-question-circle me-1"></i>Questions</button>
             <button class="btn btn-navy btn-sm fw-semibold" id="amCreateBtn"><i class="bi bi-plus-lg me-1"></i>Create Assessment</button>
             <button class="btn btn-back-gray btn-sm" id="amBackBtn"><i class="bi bi-arrow-left me-1"></i>Back</button>
           </div>
@@ -2110,8 +2172,8 @@
                       <td class="text-muted">${S.esc(a.dueDate)}</td>
                       <td><button class="btn btn-link p-0 text-decoration-none am-status-tog" data-id="${a.id}" title="Click to toggle status">${S.badgeHtml(a.status)}</button></td>
                       <td class="text-end text-nowrap">
-                        <button class="btn btn-outline-secondary btn-sm py-0 px-1.5 me-1 am-edit" data-id="${a.id}" title="Edit"><i class="bi bi-pencil"></i></button>
-                        <button class="btn btn-outline-danger btn-sm py-0 px-1.5 am-del" data-id="${a.id}" title="Delete"><i class="bi bi-trash"></i></button>
+                        <button class="btn btn-primary btn-sm py-0.5 px-2 me-1 fw-semibold am-edit" data-id="${a.id}" title="Edit"><i class="bi bi-pencil"></i></button>
+                        <button class="btn btn-danger btn-sm py-0.5 px-2 fw-semibold am-del" data-id="${a.id}" title="Delete"><i class="bi bi-trash"></i></button>
                       </td>
                     </tr>`;
                 }).join('') || '<tr><td colspan="10" class="text-center text-muted py-4">No assessments for this course yet. Click + Create Assessment to add one.</td></tr>'}
@@ -2235,9 +2297,9 @@
                     <label class="form-label fw-semibold">Instructions * — Entire Class</label>
                     <div class="border rounded-3 overflow-hidden">
                       <div class="d-flex gap-1.5 p-1.5 border-bottom bg-light">
-                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 am-fmt-b" title="Bold"><strong>B</strong></button>
-                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 am-fmt-i" title="Italic"><em>I</em></button>
-                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 am-fmt-ul" title="Bullet List"><i class="bi bi-list-ul"></i></button>
+                        <button type="button" class="btn btn-secondary btn-sm py-0 px-2 am-fmt-b" title="Bold"><strong>B</strong></button>
+                        <button type="button" class="btn btn-secondary btn-sm py-0 px-2 am-fmt-i" title="Italic"><em>I</em></button>
+                        <button type="button" class="btn btn-secondary btn-sm py-0 px-2 am-fmt-ul" title="Bullet List"><i class="bi bi-list-ul"></i></button>
                       </div>
                       <textarea class="form-control border-0 rounded-0 bg-primary-subtle bg-opacity-10 small" name="instructions" id="amInstrTxt" rows="5" placeholder="Provide detailed instructions for the assessment...">${S.esc(v.instructions || '')}</textarea>
                     </div>
@@ -2293,7 +2355,7 @@
               </div>
               <div class="d-flex gap-2 ms-auto">
                 <button class="btn btn-navy btn-sm px-3 fw-semibold" type="submit" data-status="Published">Assign</button>
-                <button class="btn btn-outline-secondary btn-sm px-3 fw-semibold" type="button" id="amSaveDraftBtn">Save Draft</button>
+                <button class="btn btn-secondary btn-sm px-3 fw-semibold" type="button" id="amSaveDraftBtn">Save Draft</button>
               </div>
             </div>
           </form>`,
